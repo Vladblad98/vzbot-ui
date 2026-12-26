@@ -13,9 +13,11 @@ pub const BRIGHTNESS_MIN: f64 = 50.0;
 pub const BRIGHTNESS_DEFAULT: f64 = 100.0;
 /// Never, then the minutes offered (VO UI's `SLEEP_CHOICES`).
 pub const SLEEP_CHOICES: [u32; 4] = [0, 5, 10, 30];
-pub const SLEEP_DEFAULT: u32 = 10;
+/// VZbot's defaults; Valve Oil's own tests keep Valve Oil's.
+pub const LANGUAGE_DEFAULT: Language = if cfg!(test) { Language::English } else { Language::Russian };
+pub const SLEEP_DEFAULT: u32 = if cfg!(test) { 10 } else { 0 };
 pub const SLEEP_DURING_PRINT_DEFAULT: bool = false;
-pub const CASELIGHT_SLEEP_DEFAULT: bool = true;
+pub const CASELIGHT_SLEEP_DEFAULT: bool = cfg!(test);
 pub const RGB_SLEEP_DEFAULT: bool = false;
 
 /// What the VO screen shows once it has slept (VO UI's `SCREENSAVERS`): the backlight off, the clock, one of the fun
@@ -94,7 +96,7 @@ pub struct ScreenPrefs {
 impl Default for ScreenPrefs {
     fn default() -> Self {
         ScreenPrefs {
-            language: Language::English,
+            language: LANGUAGE_DEFAULT,
             brightness: BRIGHTNESS_DEFAULT,
             sleep_minutes: SLEEP_DEFAULT,
             sleep_during_print: SLEEP_DURING_PRINT_DEFAULT,

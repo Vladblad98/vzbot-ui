@@ -7,7 +7,6 @@ import { HomingStatus } from '../components/tune/HomingStatus'
 import { SaveConfigNotice } from '../components/tune/SaveConfigNotice'
 import { TuneCamera, useTuneCamera } from '../components/tune/TuneCamera'
 import { meshPreview, MESH_CARD_ID } from '../components/tune/mesh'
-import { supportsCalibration } from '../components/tune/full-calibration'
 import { chopperShown } from '../components/tune/chopper-tuning'
 import { tuneTab, tuneTabs, type TuneTab } from '../components/tune/tabs'
 import { DashboardPage, regionPage, type GridDefinition } from '../dashboard'
@@ -35,7 +34,7 @@ function layout(regions: Region[], columns: number): GridDefinition {
 
 export function TuneScreen() {
   const sub = useSubPath()[0]
-  const has = { full: usePrinter(supportsCalibration), bed: useHasBed(), motion: usePrinter((s) => !!s.settings.resonance_tester) }
+  const has = { full: false, bed: useHasBed(), motion: false }
   const tab = tuneTab(sub, has)
   const phaseSupported = useObject('vo_phase_correction').supported !== false
   const phase = useHasCommand('VO_PHASE_CORRECTION_CALIBRATE') && phaseSupported

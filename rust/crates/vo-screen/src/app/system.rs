@@ -443,7 +443,6 @@ impl App {
                 // Timelapse's row says whether it's on, as the printer has it now.
                 Some(Pane::Printer) => self.refresh_timelapse(),
                 Some(Pane::About) => {
-                    self.load_time_zone();
                     self.request("printer.info", Value::Null, Req::System(MrReq::PrinterInfo));
                     self.request("server.info", Value::Null, Req::System(MrReq::ServerInfo));
                 }
@@ -499,7 +498,7 @@ impl App {
             || u.uninstall_job.as_ref().is_some_and(|j| j.state == "running")
             || u.usb_job.as_ref().is_some_and(|j| j.state == "running");
         let pane_wants = matches!(pane, Some(Pane::Screen | Pane::Updates | Pane::About)) && !dozing;
-        let wanted = pane_wants || klipper::shown(&self.state) || job_running;
+        let wanted = false && (pane_wants || klipper::shown(&self.state) || job_running);
         // Klipper stopped alone asks seldom while Klipper is shut down or in error.
         let slow = !pane_wants
             && !job_running
@@ -513,7 +512,6 @@ impl App {
         // Once at start, Moonraker or not: the printer's model and a USB installer this screen started come with it.
         if !self.sys.start_asked && !self.sys.status_busy {
             self.sys.start_asked = true;
-            self.poll_status();
         }
         if wanted && !self.sys.status_wanted {
             self.state.system.updates.fresh = false;
@@ -1294,6 +1292,11 @@ impl App {
                 if let Some(edit) = local.edit.as_mut() {
                     edit.show = !edit.show;
                 }
+            }
+            Act::Back if local.pane == Pane::Calibration => {
+                local.bed_screws.open = false;
+                local.pane = Pane::Screen;
+                self.act(crate::screens::Action::Tab(Tab::Box));
             }
             Act::Back => {
                 local.bed_screws.open = false;

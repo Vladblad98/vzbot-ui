@@ -7,7 +7,7 @@ import { usesShaper, type ShakeTuneResult, type ShaperInUse } from './shaketune'
 
 /** Tune → Full calibration shows where the printer has Shake&Tune's input shaper calibration and a bed mesh. */
 export function supportsCalibration({ commands }: Pick<PrinterState, 'commands'>) {
-  return hasCommand(commands, 'AXES_SHAPER_CALIBRATION') && hasCommand(commands, 'BED_MESH_CALIBRATE')
+  return hasCommand(commands, 'VO_SHAKETUNE_HOLD') && hasCommand(commands, 'BED_MESH_CALIBRATE')
 }
 
 /** These warning IDs come from Valve Oil's printer_warnings Klipper object. */

@@ -1,0 +1,11 @@
+[package]
+name = "vzbot-screen"
+description = "VZbot's touchscreen app: Valve Oil's VO screen, adapted"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vo-screen.workspace = true

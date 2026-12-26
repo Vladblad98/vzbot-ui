@@ -5,7 +5,7 @@ import { prettyName } from '../../lib/format'
 import { encodeGcodeParamValue, gcode } from './gcode'
 import { useKlippyReady, usePrinter } from '../../state/printer'
 import { polarCoolerOffered } from '../../state/print-choice'
-import { t, type MessageKey } from '../../i18n'
+import { t } from '../../i18n'
 import { at, num, record } from '../../lib/json'
 
 // Fans, output pins, and LEDs, as Fluidd's Outputs card lists them (getOutputs): names starting with `_` are hidden.
@@ -23,19 +23,11 @@ export const isPwmPin = (obj: string, cfg?: Record<string, unknown>) => nameOf(o
  * chamber_fan Klipper runs with the chamber heater as the chamber heater fan. */
 export function fanLabel(obj: string) {
   if (obj === 'fan') return t('control.outputs.fan_names.part_fan')
-  const key = QIDI_FAN_NAMES[nameOf(obj)]
-  return key ? t(key) : prettyName(obj)
+  return prettyName(obj)
 }
 
-// QIDI's fan names, as Valve Oil's touchscreen labels the ones it shows.
-const QIDI_FAN_NAMES: Record<string, MessageKey> = {
-  cooling_fan: 'control.outputs.fan_names.part_fan',
-  auxiliary_cooling_fan: 'control.outputs.fan_names.auxiliary_cooling_fan',
-  auxiliary_cooling_fan2: 'control.outputs.fan_names.auxiliary_cooling_fan2',
-  chamber_circulation_fan: 'control.outputs.fan_names.chamber_circulation_fan',
-  chamber_fan: 'control.outputs.fan_names.chamber_fan',
-}
-export const QIDI_FAN_ORDER = Object.keys(QIDI_FAN_NAMES)
+// The part fan first, then the ones set by hand.
+export const QIDI_FAN_ORDER = ['fan', 'aux_fan', 'exhaust_fan']
 
 export const percentOrOff = (v: number) => (v > 0 ? `${v}%` : t('common.off'))
 

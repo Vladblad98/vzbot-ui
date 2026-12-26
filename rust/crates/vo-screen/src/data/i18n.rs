@@ -52,8 +52,9 @@ impl Language {
             Some("zh") => Language::Chinese,
             Some("ja") => Language::Japanese,
             Some("fr") => Language::French,
+            Some("en") => Language::English,
             Some("ru") => Language::Russian,
-            _ => Language::English,
+            _ => super::system::LANGUAGE_DEFAULT,
         }
     }
 }
@@ -649,7 +650,7 @@ pub fn text(language: Language, source: &str) -> &str {
         "The copy stopped because the printer started something else." => "Копирование остановлено: принтер начал другую работу.",
         "No matching filament is loaded in the Box." => "В Box не загружен подходящий филамент.",
         "No presets yet. Add them in Valve Oil UI’s Temperatures card." => {
-            "Профилей ещё нет. Добавьте их в карточке «Температуры» интерфейса Valve Oil."
+            "Профилей ещё нет. Добавьте их в карточке «Температуры» веб-интерфейса."
         }
         "No tag came past the reader." => "Метка не прошла мимо считывателя.",
         "Off only" => "Только выключение",
@@ -793,7 +794,7 @@ pub fn text(language: Language, source: &str) -> &str {
         "The printer didn't find any Wi-Fi networks." => "Принтер не нашёл сети Wi-Fi.",
         "Scan to see the networks the printer can reach." => "Запустите поиск доступных принтеру сетей.",
         "Klipper reports no fans Valve Oil sets." => "Klipper не сообщает о вентиляторах, которыми может управлять Valve Oil.",
-        "No presets yet. Add them in VO UI's Settings." => "Профилей ещё нет. Добавьте их в настройках VO UI.",
+        "No presets yet. Add them in VO UI's Settings." => "Профилей ещё нет. Добавьте их в веб-интерфейсе.",
         "Its filament ran out at the toolhead. Load the external spool, then resume." => {
             "Филамент закончился у печатающей головки. Загрузите внешнюю катушку и продолжите печать."
         }

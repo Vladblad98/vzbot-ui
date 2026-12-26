@@ -3,7 +3,7 @@ import { homeLeave, setHomeNavigationCancel } from './home-interaction'
 
 // Hash routes: #/<route>[/<sub>/<path>...]. Each segment is URI-encoded, so file paths with spaces survive.
 export type Route = 'home' | 'files' | 'filaments' | 'control' | 'console' | 'tune' | 'history' | 'system' | 'settings' | 'updates'
-const ROUTES: Route[] = ['home', 'files', 'filaments', 'control', 'console', 'tune', 'history', 'system', 'settings', 'updates']
+const ROUTES: Route[] = ['home', 'files', 'filaments', 'control', 'console', 'tune', 'history', 'system', 'settings']
 
 function segments(hash = accepted): string[] {
   return hash

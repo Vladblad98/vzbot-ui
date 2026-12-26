@@ -754,7 +754,7 @@ export function startPrinterConnection() {
     printer.set((s) => ({ ...s, conn, connLost: conn === 'open' ? false : conn === 'closed' ? true : s.connLost, wasOpen: s.wasOpen || conn === 'open', klippy: 'unknown', klippyMessage: '' }))
     if (conn === 'open') {
       client
-        .call('server.connection.identify', { client_name: 'Valve Oil UI', version: __APP_VERSION__, type: 'web', url: 'https://github.com/thelegendtubaguy/Valve-Oil' })
+        .call('server.connection.identify', { client_name: 'VZbot UI', version: __APP_VERSION__, type: 'web', url: 'https://github.com/thelegendtubaguy/Valve-Oil' })
         .catch(() => {})
       void initKlippy()
     }

@@ -58,7 +58,7 @@ export function GeneralSettings() {
         {trinamic && <UiToggleRow path="warnings.warnOnStepperDriverOverheating" title={t('settings.general.warn_drivers')} />}
       </SettingsCard>
 
-      <SettingsCard title="Valve Oil UI" icon={<RotateCcw size={14} />}>
+      <SettingsCard title="VZbot UI" icon={<RotateCcw size={14} />}>
         <Row title={t('settings.general.reset')}>
           <button className="btn btn-sm btn-danger" onClick={resetPreferences}>
             <RotateCcw size={13} /> {t('common.reset')}

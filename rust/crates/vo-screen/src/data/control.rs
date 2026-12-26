@@ -198,7 +198,7 @@ pub struct Preset {
 }
 
 /// The fan a preset can set the speed of, by its short name.
-pub const AUX_FAN: &str = "auxiliary_cooling_fan";
+pub const AUX_FAN: &str = "aux_fan";
 
 /// `presetHeaterObject`: the Klipper object of a heater a preset names by its short name ("chamber") or its full
 /// section.
@@ -292,8 +292,8 @@ pub struct Fan {
 /// QIDI's fans with their M106 P index, as VO UI's Tune lists them; P2 drives both auxiliary fans.
 const QIDI_FANS: [(&str, &str, u8); 3] = [
     ("fan_generic cooling_fan", "Part fan", 0),
-    ("fan_generic auxiliary_cooling_fan", "Auxiliary fan", 2),
-    ("fan_generic chamber_circulation_fan", "Chamber exhaust fan", 3),
+    ("fan_generic aux_fan", "Aux fan", 2),
+    ("fan_generic exhaust_fan", "Exhaust fan", 3),
 ];
 
 /// The fans Control offers: QIDI's that the printer has, or else Klipper's part fan when it has one.
@@ -303,13 +303,9 @@ pub fn fans(p: &Printer) -> Vec<Fan> {
         .filter(|(o, _, _)| p.has(o))
         .map(|(o, name, idx)| Fan { object: o.to_string(), name, p: Some(*idx) })
         .collect();
-    if !qidi.is_empty() {
-        return qidi;
-    }
-    if p.has("fan") {
-        return vec![Fan { object: "fan".into(), name: "Part fan", p: None }];
-    }
-    Vec::new()
+    // VZbot has Klipper's part fan and two generic fans beside it.
+    let part = p.has("fan").then(|| Fan { object: "fan".into(), name: "Part fan", p: None });
+    part.into_iter().chain(qidi).collect()
 }
 
 /// A fan's speed in percent as Klipper reports it.
@@ -321,8 +317,7 @@ pub fn fan_percent(p: &Printer, object: &str) -> f64 {
 pub fn fan_gcode(fan: &Fan, pct: f64) -> String {
     let s255 = js_round(pct.clamp(0.0, 100.0) / 100.0 * 255.0);
     match fan.p {
-        None if s255 > 0.0 => format!("M106 S{}", gcode_number(s255)),
-        None => "M107".into(),
+        None => format!("M106 S{}", gcode_number(s255)),
         Some(p) => format!("M106 P{p} S{}", gcode_number(s255)),
     }
 }
@@ -333,7 +328,7 @@ pub fn fan_speed_gcode(object: &str, pct: f64, has_m106_macro: bool) -> String {
     if kind == "fan" {
         return format!("M106 S{}", gcode_number((pct * 2.55).ceil()));
     }
-    if name == "chamber_circulation_fan" && has_m106_macro {
+    if name == "exhaust_fan" && has_m106_macro {
         return format!("M106 P3 S{}", gcode_number((pct * 2.55).ceil()));
     }
     format!("SET_FAN_SPEED FAN={} SPEED={}", encode_param(name), gcode_number(pct / 100.0))

@@ -3,7 +3,7 @@ import { CalendarClock, Clock, Layers, Play, Trash2 } from 'lucide-react'
 import { Dialog, HoldButton, Notice, Segmented, Toggle } from './ui'
 import { attempt, toast } from './toast'
 import { Spool } from './Spool'
-import { client, runGcode, usePrinter } from '../state/printer'
+import { client, runGcode, useHasCommand, usePrinter } from '../state/printer'
 import { PRINT_CHOICE_CLEAR, polarCoolerOffered, printChoiceCommand, printChoiceDefaults, type PrintChoice } from '../state/print-choice'
 import { deleteItem, fetchMeta, thumbnailUrl, type FileMeta } from '../state/files'
 import { useBox, QIDI_BOX_EXTERNAL_SLOT } from '../state/box'
@@ -60,6 +60,7 @@ export function PrintDialog({ filename, onClose }: { filename: string; onClose: 
   const [day, setDay] = useState('')
   const [time, setTime] = useState('')
   const later = scheduleOffered && when === 'later'
+  const choiceOffered = useHasCommand('VO_PRINT_CHOICE')
   const scheduled = usePrintSchedule()
   // A time that passes while the dialog is open turns Schedule off.
   useTicking(later, 15_000)
@@ -233,13 +234,16 @@ export function PrintDialog({ filename, onClose }: { filename: string; onClose: 
         </div>
       )}
 
-      <PrintOptions
-        chosen={chosen}
-        profiles={profiles}
-        offered={offered}
-        onMesh={(mesh) => setChanges((c) => ({ ...c, mesh }))}
-        onPolarCooler={(polarCooler) => setChanges((c) => ({ ...c, polarCooler }))}
-      />
+      {/* VZbot's PRINT_START prepares the print itself; the choice needs Valve Oil's Klipper. */}
+      {choiceOffered && (
+        <PrintOptions
+          chosen={chosen}
+          profiles={profiles}
+          offered={offered}
+          onMesh={(mesh) => setChanges((c) => ({ ...c, mesh }))}
+          onPolarCooler={(polarCooler) => setChanges((c) => ({ ...c, polarCooler }))}
+        />
+      )}
 
       {hasBox && fileTools && (
         <div className="mt-4 grid gap-3">

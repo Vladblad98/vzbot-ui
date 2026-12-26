@@ -22,7 +22,7 @@ pub const CONTENT: Rect = Rect::new(RAIL + 12.0, BAR + 12.0, 800.0 - RAIL - 24.0
 const TABS: [(Tab, Icon, &str); 5] = [
     (Tab::Home, Icon::House, "Home"),
     (Tab::Files, Icon::Folder, "Files"),
-    (Tab::Box, Icon::Box, "Box"),
+    (Tab::Box, Icon::SquareCheck, "Сервис"),
     (Tab::Control, Icon::Move, "Control"),
     (Tab::Settings, Icon::SlidersHorizontal, "Settings"),
 ];
@@ -50,7 +50,7 @@ pub fn title_area(ui: &Ui<Action>, s: &State) -> Rect {
 /// Stop sits in the top bar only while a print runs or is paused. Between prints there is nothing to stop, and a tap
 /// would only shut Klipper down.
 fn show_stop(s: &State) -> bool {
-    s.printer.job_active()
+    s.connected && s.printer.klippy == crate::data::printer::Klippy::Ready
 }
 
 /// Where the clock's right edge goes, left of Stop when Stop shows.
@@ -97,13 +97,17 @@ pub fn frame(ui: &mut Ui<Action>, s: &State, look: &Look, view: &View, bar: &Bar
         let stop = Rect::new(800.0 - 16.0 - stop_w, mid - 20.0, stop_w, 40.0);
         widgets::estop(ui, stop, crate::data::i18n::estop(s.language()), 15.0, Action::Stop);
     }
-    let clock = format::clock(s.now, s.twelve_hour, s.language());
+    let mut clock = format::clock(s.now, s.twelve_hour, s.language());
+    // Control's tabs take the clock's place beside Stop.
+    if view.tab == Tab::Control && bar.back.is_none() {
+        clock.clear();
+    }
     let clock_style = TextStyle::new(15.0, SEMIBOLD);
     let clock_x =
         widgets::text_right(ui, clock_right(ui, s), mid - lh(15.0) / 2.0, lh(15.0), &clock, clock_style, ink_2);
     let title_x = RAIL + 16.0;
     // The Box tab's Use QIDI Box sits left of the clock over the slots, and the title keeps clear of it.
-    let use_box = (view.tab == Tab::Box && bar.back.is_none()).then(|| super::qbox::use_box_switch(s)).flatten();
+    let use_box: Option<(bool, bool)> = None;
     let reserved = use_box.map_or(0.0, |_| super::qbox::switch_width(ui) + 24.0);
     let title_w = clock_x - 12.0 - reserved - title_x;
     if let Some((on, enabled)) = use_box {
@@ -134,7 +138,7 @@ pub fn frame(ui: &mut Ui<Action>, s: &State, look: &Look, view: &View, bar: &Bar
         let x = button.right() + 8.0;
         // The Box tab's spool page has its search left of the clock.
         let mut end = clock_x - 12.0;
-        if view.tab == Tab::Box {
+        if false {
             if let Some(search) = super::qbox::bar_action(s, &view.qbox) {
                 let r = Rect::new(end - 44.0, mid - 19.0, 44.0, 38.0);
                 let label = widgets::Label::new(ui.tr(""), 18.0).icon(Icon::Search, 19.0);

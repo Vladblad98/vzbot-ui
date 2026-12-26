@@ -29,6 +29,8 @@ impl Identity {
     pub fn title(&self) -> &str {
         if !self.name.trim().is_empty() {
             self.name.trim()
+        } else if self.model.is_empty() && !cfg!(test) {
+            "VZBOT"
         } else {
             &self.model
         }

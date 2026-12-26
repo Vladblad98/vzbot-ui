@@ -7,8 +7,8 @@ use crate::gfx::color::Color;
 use serde_json::Value;
 
 /// The case light's pin name, and its Klipper object.
-pub const CASELIGHT: &str = "caselight";
-pub const CASELIGHT_PIN: &str = "output_pin caselight";
+pub const CASELIGHT: &str = "LED";
+pub const CASELIGHT_PIN: &str = "output_pin LED";
 pub const LIGHT_MACRO: &str = "gcode_macro VO_LIGHT_EFFECT";
 
 /// VO UI's seven color swatches (`OutputsCard.tsx` `SWATCHES`).

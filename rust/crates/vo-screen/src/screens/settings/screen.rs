@@ -15,7 +15,6 @@ use crate::screens::frame::{CONTENT, RAIL};
 use crate::screens::scroll;
 use crate::screens::{Action, Look};
 use crate::ui::frame::Ui;
-use crate::ui::slider;
 use crate::ui::step::Step;
 use crate::ui::widgets::{self, ButtonKind, Label, CONTROL};
 
@@ -40,9 +39,10 @@ pub fn viewport() -> Rect {
     CONTENT
 }
 
-/// The rows' height: Brightness, Language, both Sleep rows, and Screensaver in one card, then 10 px and the printer's
+/// VZbot's panel has brightness buttons of its own and ignores the backlight, so there is no Brightness row.
+/// The rows' height: Language, both Sleep rows, and Screensaver in one card, then 10 px and the printer's
 /// two rows in another.
-const CONTENT_HEIGHT: f32 = 52.0 * 4.0 + 54.0 + 10.0 + 56.0 * 2.0;
+const CONTENT_HEIGHT: f32 = 52.0 * 3.0 + 54.0 + 10.0 + 56.0 * 2.0;
 
 /// How far Settings → Screen overflows its viewport, which it fits in on the panel's 800x480.
 pub fn max_scroll() -> f32 {
@@ -59,17 +59,11 @@ pub fn draw(ui: &mut Ui<Action>, s: &State, look: &Look, local: &Local) {
 
 fn draw_rows(ui: &mut Ui<Action>, s: &State, look: &Look, scroll: f32) {
     let c = Rect::new(CONTENT.x, CONTENT.y - scroll, CONTENT.w, CONTENT.h);
-    let top = Rect::new(c.x, c.y, c.w, 52.0 * 4.0 + 54.0);
+    let top = Rect::new(c.x, c.y, c.w, 52.0 * 3.0 + 54.0);
     widgets::card(ui, top);
 
-    // Brightness: 170 wide, 44 tall, from 50 to 100 percent.
-    let r = row(ui, Rect::new(top.x, top.y, top.w, 52.0), "Brightness", None, true);
-    let track = Rect::new(r.right() - 170.0, r.center_y() - 22.0, 170.0, 44.0);
-    let target = slider::target(track);
-    slider::slider(ui, track, fraction(s.system.prefs.brightness), target, Action::Settings(Act::Brightness), true);
-
     // Language has its own full-width row, matching every other Screen setting.
-    let r = row(ui, Rect::new(top.x, top.y + 52.0, top.w, 52.0), "Language", None, false);
+    let r = row(ui, Rect::new(top.x, top.y, top.w, 52.0), "Language", None, true);
     // In VO UI's order, each in its own name.
     let languages = [
         Language::English,
@@ -91,7 +85,7 @@ fn draw_rows(ui: &mut Ui<Action>, s: &State, look: &Look, scroll: f32) {
     }
 
     // Sleep when idle: Never, 5 m, 10 m, 30 m.
-    let r = row(ui, Rect::new(top.x, top.y + 104.0, top.w, 52.0), "Sleep when idle", None, false);
+    let r = row(ui, Rect::new(top.x, top.y + 52.0, top.w, 52.0), "Sleep when idle", None, false);
     let labels: Vec<String> = SLEEP_CHOICES
         .iter()
         .map(|m| match (s.language(), *m) {
@@ -115,7 +109,7 @@ fn draw_rows(ui: &mut Ui<Action>, s: &State, look: &Look, scroll: f32) {
     }
 
     // Sleep during prints: lets the screen enter standby while printing.
-    let r = row(ui, Rect::new(top.x, top.y + 156.0, top.w, 52.0), "Sleep during prints", None, false);
+    let r = row(ui, Rect::new(top.x, top.y + 104.0, top.w, 52.0), "Sleep during prints", None, false);
     let on = s.system.prefs.sleep_during_print;
     let b = Rect::new(r.right() - 88.0, r.center_y() - 20.0, 88.0, 40.0);
     widgets::button(
@@ -128,7 +122,7 @@ fn draw_rows(ui: &mut Ui<Action>, s: &State, look: &Look, scroll: f32) {
     );
 
     // Screensaver: the chosen one drawn small; the page of them opens from it.
-    let r = row(ui, Rect::new(top.x, top.y + 208.0, top.w, 54.0), "Screensaver", None, false);
+    let r = row(ui, Rect::new(top.x, top.y + 156.0, top.w, 54.0), "Screensaver", None, false);
     super::saver::row_button(ui, s, r.right(), r.center_y());
 
     // The printer: its icon (set in VO UI) beside its name, and its accent.
@@ -216,71 +210,9 @@ mod tests {
     }
 
     #[test]
-    fn the_language_buttons_leave_the_brightness_slider_free() {
-        for language in [
-            Language::English,
-            Language::Russian,
-            Language::Hungarian,
-            Language::Chinese,
-            Language::Japanese,
-            Language::French,
-        ] {
-            let frame = frame(language, 0.0);
-            let (track, _) = frame.hits.iter().find(|(_, a)| *a == Action::Settings(Act::Brightness)).unwrap();
-            let mut x = track.x;
-            while x < track.right() {
-                assert_eq!(
-                    frame.hit_at(x, track.center_y()),
-                    Some(Action::Settings(Act::Brightness)),
-                    "{language:?} at x {x}"
-                );
-                x += 4.0;
-            }
-            for language in [
-                Language::English,
-                Language::Russian,
-                Language::Hungarian,
-                Language::Chinese,
-                Language::Japanese,
-                Language::French,
-            ] {
-                assert!(frame.hits.iter().any(|(_, a)| *a == Action::Settings(Act::Language(language))));
-            }
-        }
-    }
-
-    #[test]
-    fn language_is_a_full_row_below_brightness() {
-        for language in [
-            Language::English,
-            Language::Russian,
-            Language::Hungarian,
-            Language::Chinese,
-            Language::Japanese,
-            Language::French,
-        ] {
-            let frame = frame(language, 0.0);
-            let brightness = frame.hits.iter().find(|(_, a)| *a == Action::Settings(Act::Brightness)).unwrap().0;
-            for language in [
-                Language::English,
-                Language::Russian,
-                Language::Hungarian,
-                Language::Chinese,
-                Language::Japanese,
-                Language::French,
-            ] {
-                let button =
-                    frame.hits.iter().find(|(_, a)| *a == Action::Settings(Act::Language(language))).unwrap().0;
-                assert!(button.y >= brightness.bottom(), "{language:?} overlaps the brightness row");
-            }
-        }
-    }
-
-    #[test]
     fn every_control_shows_inside_the_content_without_scrolling() {
         assert_eq!(max_scroll(), 0.0);
         let mut expected = vec![
-            Action::Settings(Act::Brightness),
             Action::Settings(Act::Language(Language::English)),
             Action::Settings(Act::Language(Language::Russian)),
             Action::Settings(Act::Language(Language::Hungarian)),

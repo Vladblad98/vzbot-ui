@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-pub const DEVICE: &str = "/sys/class/backlight/backlight";
+pub const DEVICE: &str = "/sys/class/backlight/rpi_backlight";
 /// The lowest brightness the VO screen sets, in percent.
 pub const MIN_PERCENT: f64 = 50.0;
 

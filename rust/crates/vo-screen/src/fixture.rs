@@ -161,12 +161,13 @@ pub fn from_value(v: &Value, dir: &Path) -> (State, View) {
         .unwrap_or_default();
     let tab = match v["view"]["tab"].as_str().unwrap_or("home") {
         "files" => Tab::Files,
-        "box" => Tab::Box,
+        "box" | "service" => Tab::Box,
         "control" => Tab::Control,
         "settings" => Tab::Settings,
         _ => Tab::Home,
     };
     let dialog = match v["view"]["dialog"].as_str() {
+        Some("service_load") => Some(Dialog::Service(crate::screens::service::Op::Load)),
         Some("estop") => Some(Dialog::Estop),
         Some("cancel") => Some(Dialog::Cancel),
         Some("resume_print") => Some(Dialog::ResumePrint),
@@ -219,6 +220,7 @@ pub fn from_value(v: &Value, dir: &Path) -> (State, View) {
     (
         s,
         View {
+            service: Default::default(),
             tab,
             dialog,
             files,

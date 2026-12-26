@@ -1,0 +1,36 @@
+# VZbot touchscreen app (Valve Oil's VO screen, adapted). Installed by vzbot-ui.sh.
+# Never runs together with KlipperScreen; if it keeps failing, KlipperScreen comes back by itself.
+[Unit]
+Description=VZbot touchscreen app
+After=network.target moonraker.service KlipperScreen.service
+Conflicts=KlipperScreen.service
+ConditionPathExists=/home/pi/vzbot-ui/bin/vzbot-screen
+StartLimitIntervalSec=120
+StartLimitBurst=4
+OnFailure=KlipperScreen.service
+
+[Service]
+Type=simple
+User=pi
+SupplementaryGroups=video input
+Environment=VO_MOONRAKER_SOCKET=/home/pi/printer_data/comms/moonraker.sock
+# The backlight's brightness is writable by root only.
+ExecStartPre=+/bin/sh -c 'f=/sys/class/backlight/rpi_backlight/brightness; [ ! -e $f ] || { chgrp video $f; chmod g+w $f; }; exit 0'
+# An empty console without a cursor, so the text console never draws over the app.
+ExecStartPre=+/bin/sh -c 'chvt 8; TERM=linux setterm --cursor off --blank 0 --clear all > /dev/tty8; exit 0'
+# Graphics mode (KDSETMODE, KD_GRAPHICS): the text console neither draws nor clears while the app runs.
+ExecStartPre=+/usr/bin/python3 -I -c 'import fcntl; fcntl.ioctl(open("/dev/tty8", "w"), 0x4B3A, 1)'
+ExecStart=/home/pi/vzbot-ui/bin/vzbot-screen
+ExecStopPost=+/usr/bin/python3 -I -c 'import fcntl; fcntl.ioctl(open("/dev/tty8", "w"), 0x4B3A, 0)'
+ExecStopPost=+/bin/sh -c 'TERM=linux setterm --cursor on --clear all > /dev/tty8; chvt 1; exit 0'
+Restart=on-failure
+RestartSec=3
+RestartPreventExitStatus=78
+Nice=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

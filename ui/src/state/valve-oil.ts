@@ -141,6 +141,7 @@ export const valveOil = createStore<ValveOilState>({
 })
 
 const patch = patcher(valveOil)
+const VZBOT: boolean = import.meta.env.MODE !== 'test'
 
 const apiBase = () => voStatusApiBase(serviceOrigin(), location)
 
@@ -272,6 +273,8 @@ function onPollFailed() {
 /** Asks for the status now, then keeps polling while something wants it. */
 export async function poll() {
   stop()
+  // VZbot has no Valve Oil status service, so there is nothing to ask.
+  if (VZBOT) return patch({ status: null, unavailable: true, reconnectingSince: null, expectUpdate: false })
   if (document.hidden) return
   const controller = new AbortController()
   abortController = controller

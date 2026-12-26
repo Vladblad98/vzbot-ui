@@ -879,6 +879,35 @@ impl App {
         self.dirty |= qbox::drag(&mut self.view, &ui, &self.state, from, to);
     }
 
+    /// Service's buttons, and Home's Load and Unload.
+    fn service_act(&mut self, a: crate::screens::service::Act) {
+        use crate::screens::service::{self, Act, Op};
+        match a {
+            Act::Temp(i) => self.view.service.temp = i,
+            Act::Ask(Op::Screws) => {
+                self.act(Action::Tab(Tab::Settings));
+                self.view.settings.pane = crate::screens::settings::Pane::Calibration;
+                self.view.settings.bed_screws.open = true;
+            }
+            Act::Ask(op) => {
+                if service::blocked(&self.state, op).is_none() {
+                    self.view.dialog = Some(Dialog::Service(op));
+                }
+            }
+            // Checked again: a print may have started while the question was open.
+            Act::Confirm(op) => {
+                self.view.dialog = None;
+                match service::blocked(&self.state, op) {
+                    None => self.send(Call::gcode(service::script(op, &self.view.service))),
+                    Some(why) => self.toast(Toast::error(why.to_string(), Instant::now())),
+                }
+            }
+            Act::CoolDown if service::can_cool(&self.state) => self.act(Action::Control(control::Act::CoolDown)),
+            Act::CoolDown => {}
+            Act::Light => self.act(Action::Control(control::Act::CaselightToggle)),
+        }
+    }
+
     /// Carries out what a touch asked for, with VO UI's commands and confirmations.
     fn act(&mut self, action: Action) {
         self.dirty = true;
@@ -894,15 +923,9 @@ impl App {
                 self.view.dry = None;
                 self.files_tab();
                 self.leave_print_pages();
-                if tab == Tab::Box {
-                    // The rail opens the Box tab on its slots, never on a page left open earlier.
-                    self.view.qbox.page = qbox::Page::Slots;
-                    let effects = qbox::on_show(&self.state);
-                    self.box_effects(effects);
-                }
                 self.view.control.close();
             }
-            Action::Stop if self.state.confirm_estop => self.view.dialog = Some(Dialog::Estop),
+            Action::Stop if self.state.confirm_estop || !self.state.printer.job_active() => self.view.dialog = Some(Dialog::Estop),
             Action::Stop | Action::StopNow => {
                 self.view.dialog = None;
                 self.send(commands::emergency_stop());
@@ -942,6 +965,7 @@ impl App {
                     self.view.dry = None;
                 }
             }
+            Action::Service(a) => self.service_act(a),
             Action::Dry(a) => self.dry_act(a),
             Action::Box(a) => {
                 let effects = qbox::act(&mut self.view, &mut self.state, a);
@@ -1033,8 +1057,10 @@ impl App {
         let control = self.view.tab == Tab::Control && !crate::data::bed_dry::drying(printer);
         printer.watch_moves = !standby && self.view.control.watching_moves(control);
         printer.watch_calibration = !standby
-            && self.view.tab == Tab::Settings
-            && self.view.settings.pane == crate::screens::settings::Pane::Calibration;
+            && (self.view.tab == Tab::Box
+                || self.view.tab == Tab::Home
+                || self.view.tab == Tab::Settings
+                    && self.view.settings.pane == crate::screens::settings::Pane::Calibration);
         printer.asleep = standby.then_some(match self.state.system.prefs.screensaver {
             crate::data::system::Saver::Logo => Asleep::Status,
             crate::data::system::Saver::Spools => Asleep::Boxes,

@@ -19,7 +19,7 @@ use crate::ui::step::Step;
 use crate::ui::widgets::{self, lh, ButtonKind, Label, BOLD, SEMIBOLD};
 
 /// The auxiliary fan's object, whose speed a preset can set.
-const AUX_OBJECT: &str = "fan_generic auxiliary_cooling_fan";
+const AUX_OBJECT: &str = "fan_generic aux_fan";
 /// The auxiliary fan's − and + step, in percent.
 const AUX_STEP: f64 = 10.0;
 /// The most presets the column has room for.

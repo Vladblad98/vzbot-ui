@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useRef, useState, type ReactNode } from 'react'
 import {
   Cpu,
   Ellipsis,
@@ -8,10 +8,8 @@ import {
   History,
   House,
   LoaderCircle,
-  MonitorSmartphone,
   Moon,
   Move,
-  RefreshCw,
   SlidersHorizontal,
   SquareTerminal,
   Sun,
@@ -19,7 +17,6 @@ import {
   X,
 } from 'lucide-react'
 import { href, useRoute, useSubPath, type Route } from './lib/router'
-import { homeEditing } from './lib/home-interaction'
 import type { DashboardRoutes } from './dashboard/model'
 import { client, usePrinter } from './state/printer'
 import { useJobActive, useResuming, jobProgress } from './state/job'
@@ -38,22 +35,16 @@ import { HealthButton } from './components/Panels'
 import { useUiSetting } from './components/settings/fluidd'
 
 import { useUpdateRunning, valveOil } from './state/valve-oil'
-import { useUninstallShown } from './state/uninstall'
-import { UninstallScreen } from './components/updates/Uninstall'
 import { useStore } from './lib/store'
-import { installStepText, installTitle } from './components/updates/Install'
-import { fluiddUrl } from './lib/links'
+import { mainsailUrl } from './lib/links'
 import { useTheme } from './lib/theme'
 import { useApplyIdentity } from './state/identity'
 import { t, type MessageKey } from './i18n'
 import { confirmAndSaveConfig } from './components/save-config'
-import { launcher, togglePopOut } from './components/ssh-console/launcher'
-import { screenWindow, toggleScreenWindow } from './components/system/screen-window'
 import { LoadBoundary } from './lib/load-recovery'
 
 // Every route loads its own screen when first opened.
 const HomeScreen = lazy(() => import('./screens/Home').then((m) => ({ default: m.HomeScreen })))
-const UpdatesScreen = lazy(() => import('./screens/Updates').then((m) => ({ default: m.UpdatesScreen })))
 const FilesScreen = lazy(() => import('./screens/Files').then((m) => ({ default: m.FilesScreen })))
 const ControlScreen = lazy(() => import('./screens/Control').then((m) => ({ default: m.ControlScreen })))
 const ConsoleScreen = lazy(() => import('./screens/Console').then((m) => ({ default: m.ConsoleScreen })))
@@ -62,9 +53,6 @@ const HistoryScreen = lazy(() => import('./screens/History').then((m) => ({ defa
 const SystemScreen = lazy(() => import('./screens/System').then((m) => ({ default: m.SystemScreen })))
 const FilamentsScreen = lazy(() => import('./screens/Filaments').then((m) => ({ default: m.FilamentsScreen })))
 const SettingsScreen = lazy(() => import('./screens/Settings').then((m) => ({ default: m.SettingsScreen })))
-// The SSH console's pop-out window and questions, once the console has opened on this page.
-const ConsoleHost = lazy(() => import('./components/ssh-console/Host'))
-const ScreenWindowHost = lazy(() => import('./components/system/ScreenWindow'))
 // The question about a QIDI Box spool with a blank tag, once there is one.
 const BlankTagDialog = lazy(() => import('./components/box/BlankTagDialog').then((m) => ({ default: m.BlankTagDialog })))
 
@@ -82,13 +70,12 @@ const NAV: NavItem[] = [
 ]
 const NAV_END: NavItem[] = [
   { route: 'settings', labelKey: 'app.nav.settings', icon: <SlidersHorizontal size={I} /> },
-  { route: 'updates', labelKey: 'app.nav.updates', icon: <RefreshCw size={I} /> },
 ]
 
 const SCREENS: DashboardRoutes = {
   home: HomeScreen, files: FilesScreen, filaments: FilamentsScreen,
   control: ControlScreen, console: ConsoleScreen, tune: TuneScreen,
-  history: HistoryScreen, system: SystemScreen, settings: SettingsScreen, updates: UpdatesScreen,
+  history: HistoryScreen, system: SystemScreen, settings: SettingsScreen, updates: HomeScreen,
 }
 
 export function App() {
@@ -103,8 +90,6 @@ export function App() {
   // was open drops (with the strip above), so a phone waking or a Wi-Fi blip doesn't rebuild every screen.
   const wasOpen = usePrinter((s) => s.wasOpen)
   const keepScreens = hadKlipper && (wasOpen || (conn === 'connecting' && !connLost))
-  // Uninstalling removes Valve Oil UI itself, so nothing else on the page is used until it ends.
-  const uninstalling = useUninstallShown()
   useApplyIdentity()
 
   const Screen = SCREENS[route]
@@ -116,11 +101,10 @@ export function App() {
   // Every other screen stays up while Klipper restarts or is stopped, as in Fluidd: it shows what Klipper last
   // reported, the camera keeps running, and the strip above says what Klipper is doing.
   else body = <Suspense fallback={<Loading className="py-16" size={24} />}><Screen /></Suspense>
-  if (uninstalling) return <UninstallScreen />
   return (
     <div className="flex h-full">
       <aside className="rail hidden md:flex">
-        <a href={href('home')} className="mb-2 grid place-items-center pt-1 pb-1" title="Valve Oil" aria-label={t('app.nav.home')}>
+        <a href={href('home')} className="mb-2 grid place-items-center pt-1 pb-1" title="VZbot" aria-label={t('app.nav.home')}>
           <PrinterLogo height={40} />
         </a>
         {NAV.map((n) => (
@@ -130,14 +114,13 @@ export function App() {
         {NAV_END.map((n) => (
           <RailItem key={n.route} item={n} on={route === n.route} />
         ))}
-        <a href={fluiddUrl()} className="rail-item" title={t('app.nav.open_fluidd')}>
+        <a href={mainsailUrl()} className="rail-item" title="Mainsail">
           <ExternalLink size={18} />
-          Fluidd
+          Mainsail
         </a>
       </aside>
       <main className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <UpdateBanner />
         <Warnings />
         {klippy !== 'ready' && klippy !== 'unknown' && conn === 'open' && route !== 'updates' && <KlippyStrip />}
         {conn !== 'open' && connLost && keepScreens && route !== 'updates' && <ConnStrip />}
@@ -164,33 +147,7 @@ export function App() {
       {/* A spool with a blank tag asks which filament it is wherever the operator is. */}
       <BlankTagHost />
       <AskHost />
-      <SshConsoleHost />
-      <ScreenHost />
     </div>
-  )
-}
-
-/** The SSH console's window and questions, loaded the first time the console opens; Ctrl+` opens or closes the window. */
-function SshConsoleHost() {
-  const loaded = useStore(launcher, (l) => l.loaded)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!homeEditing() && e.ctrlKey && !e.altKey && !e.metaKey && (e.key === '`' || e.code === 'Backquote')) {
-        e.preventDefault()
-        e.stopPropagation()
-        togglePopOut()
-      }
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [])
-  if (!loaded) return null
-  return (
-    <LoadBoundary quiet>
-      <Suspense fallback={null}>
-        <ConsoleHost />
-      </Suspense>
-    </LoadBoundary>
   )
 }
 
@@ -207,47 +164,11 @@ function BlankTagHost() {
   )
 }
 
-/** The Printer screen's window, loaded the first time it opens. */
-function ScreenHost() {
-  const popped = useStore(screenWindow, (s) => s.popped)
-  const [loaded, setLoaded] = useState(popped)
-  if (popped && !loaded) setLoaded(true)
-  if (!loaded) return null
-  return (
-    <LoadBoundary quiet>
-      <Suspense fallback={null}>
-        <ScreenWindowHost />
-      </Suspense>
-    </LoadBoundary>
-  )
-}
-
-/** The top bar's button for the Printer screen's window. */
-function ScreenButton() {
-  const popped = useStore(screenWindow, (s) => s.popped)
-  return (
-    <button className={`iconbtn ${popped ? 'screen-on' : ''}`} onClick={toggleScreenWindow} aria-label={t('app.topbar.printer_screen')} title={t('app.topbar.printer_screen')} aria-pressed={popped}>
-      <MonitorSmartphone size={17} />
-    </button>
-  )
-}
-
-/** The top bar's button for the SSH console's pop-out window. */
-function ConsoleButton() {
-  const popped = useStore(launcher, (l) => l.popped)
-  return (
-    <button className={`iconbtn ${popped ? 'ssh-on' : ''}`} onClick={togglePopOut} aria-label={t('app.topbar.ssh_console')} title={t('app.topbar.ssh_console')} aria-pressed={popped}>
-      <SquareTerminal size={17} />
-    </button>
-  )
-}
-
 function RailItem({ item, on }: { item: NavItem; on: boolean }) {
   return (
     <a href={href(item.route)} className={`rail-item ${on ? 'on' : ''}`} aria-current={on ? 'page' : undefined}>
       {item.icon}
       {t(item.labelKey)}
-      {item.route === 'updates' && <UpdatingBadge />}
     </a>
   )
 }
@@ -281,9 +202,9 @@ function MobileNav({ nav, route }: { nav: NavItem[]; route: Route }) {
                 {t(n.labelKey)}
               </a>
             ))}
-            <a href={fluiddUrl()} className="rail-item" onClick={() => setMore(false)}>
+            <a href={mainsailUrl()} className="rail-item" onClick={() => setMore(false)}>
               <ExternalLink size={20} />
-              Fluidd
+              Mainsail
             </a>
           </div>
         </div>
@@ -307,36 +228,6 @@ function MobileNav({ nav, route }: { nav: NavItem[]; route: Route }) {
         </button>
       </nav>
     </>
-  )
-}
-
-function UpdatingBadge() {
-  return useUpdateRunning() ? <span className="badge" title={t('app.nav.updating')} /> : null
-}
-
-/** While Valve Oil updates the printer, on every screen, and through Moonraker and Klipper restarting for it. */
-function UpdateBanner() {
-  const running = useUpdateRunning()
-  const route = useRoute()
-  const install = useStore(valveOil, (s) => (s.status?.progress?.state === 'running' ? s.status.progress : null))
-  // The Updates screen says the same in its own card.
-  if (!running || route === 'updates') return null
-  return (
-    <Strip>
-      <Notice
-        tone="warn"
-        icon={<LoaderCircle size={16} className="spin" />}
-        action={
-          <a href={href('updates')} className="flex-none font-semibold text-accent-ink">
-            {t('app.details')}
-          </a>
-        }
-      >
-        <b>{install ? `${installTitle(install)}.` : t('app.update_banner.updating')}</b>{' '}
-        {install && <span className="text-ink-2">{installStepText(install)}. </span>}
-        <span className="text-ink-2">{t('updates.dont_power_off')}</span>
-      </Notice>
-    </Strip>
   )
 }
 
@@ -459,7 +350,7 @@ function TopBar() {
         <PrinterLogo height={30} />
       </a>
       {/* i18n-ignore: the product's wordmark */}
-      <span className="wordmark hidden md:inline">VALVE OIL</span>
+      <span className="wordmark hidden md:inline">VZBOT</span>
       {name ? (
         <>
           <span className="hidden text-ink-3 md:inline">|</span>
@@ -483,8 +374,6 @@ function TopBar() {
       </div>
       <div className="flex-1" />
       <MiniTemps />
-      <ScreenButton />
-      <ConsoleButton />
       <HealthButton />
       <NotificationsButton />
       {/* Home puts its view menu here while it is open (HomeLayoutMenu). */}

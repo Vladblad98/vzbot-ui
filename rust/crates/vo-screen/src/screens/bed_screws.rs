@@ -22,6 +22,8 @@ use serde_json::Value;
 use std::rc::Rc;
 
 pub const CHECK: &str = "SCREWS_TILT_CALCULATE";
+/// VZbot's home, which syncs the two motors of each axis before Z.
+const HOME: &str = "_HOME_ALL";
 /// Klipper's objects and configuration sections for the check and the by-hand helper.
 pub const TILT: &str = "screws_tilt_adjust";
 pub const HELPER: &str = "bed_screws";
@@ -253,7 +255,7 @@ fn homed(s: &State) -> bool {
 fn stage_call(stage: Stage) -> Call {
     Call::gcode(
         match stage {
-            Stage::Homing => "G28",
+            Stage::Homing => HOME,
             Stage::ZTilt => "Z_TILT_ADJUST",
             Stage::Probing => CHECK,
         }

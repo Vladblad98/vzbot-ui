@@ -388,6 +388,13 @@ fn note(ui: &mut Ui<Action>, x: f32, y: f32, w: f32, text: &str, tone: Tone, dra
     h
 }
 
+const PRINT_START_NOTE: &str = "Нагрев, базирование и остальную подготовку выполнит PRINT_START из файла печати.";
+
+/// Whether the printer has a command of Valve Oil's that a choice here needs. Valve Oil's own tests run as on its printers.
+fn offers(s: &State, command: &str) -> bool {
+    cfg!(test) || s.commands.iter().any(|c| c == command)
+}
+
 /// The right column, scrolled by `scroll`. Returns its height.
 fn right_column(ui: &mut Ui<Action>, s: &State, setup: &Setup, i: &Info, r: Rect, scroll: f32) -> f32 {
     let mut y = r.y - scroll;
@@ -399,15 +406,22 @@ fn right_column(ui: &mut Ui<Action>, s: &State, setup: &Setup, i: &Info, r: Rect
     }
     let polar = i.chosen.polar_cooler;
     let card_h = OPTION_ROW * if polar.is_some() { 2.0 } else { 1.0 };
-    options_card(ui, s, setup, i, Rect::new(r.x, y, r.w, card_h));
-    y += card_h + GAP;
+    if offers(s, "VO_PRINT_CHOICE") {
+        options_card(ui, s, setup, i, Rect::new(r.x, y, r.w, card_h));
+        y += card_h + GAP;
+    } else {
+        y += note(ui, r.x, y, r.w, PRINT_START_NOTE, Tone::Info, true) + GAP;
+    }
     // Later is offered where Start print is, which the bed's dry hides.
-    if !i.drying {
+    if !i.drying && offers(s, "VO_PRINT_SCHEDULE") {
         y += start_card(ui, s, setup, Rect::new(r.x, y, r.w, 0.0)) + GAP;
         if let (Some(_), Some(old)) = (setup.later, schedule::scheduled(&s.printer)) {
             let text = schedule::replaces_text(&old, s.twelve_hour, s.language());
             y += note(ui, r.x, y, r.w, &text, Tone::Info, true) + GAP;
         }
+    }
+    if !offers(s, "VO_PRINT_CHOICE") {
+        return y - GAP - (r.y - scroll);
     }
     let ink_3 = ui.theme.ink_3;
     widgets::text_fit(ui, r.x + 4.0, y, lh(13.0), ui.tr(FOOTNOTE), TextStyle::new(13.0, 400), ink_3, r.w - 8.0);

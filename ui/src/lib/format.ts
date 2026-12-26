@@ -71,8 +71,23 @@ export function displayName(path: string): string {
 }
 
 /** A Klipper object's name in sentence case, keeping words in capitals: "heater_generic chamber" -> "Chamber". */
+/** VZbot's own names in printer.cfg, for people. */
+const VZBOT_NAMES: Record<string, string> = {
+  aux_fan: 'Доп. обдув',
+  exhaust_fan: 'Вытяжка',
+  hotend_fan: 'Кулер хотенда',
+  electronics: 'Кулер электроники',
+  led: 'Подсветка',
+  cartographer_coil: 'Катушка Cartographer',
+  'fly-super8': 'Плата Super8',
+  raspberry_pi: 'Raspberry Pi',
+  bed_heater: 'Грелка стола',
+}
+
 export function prettyName(obj: string): string {
   const name = obj.includes(' ') ? obj.slice(obj.indexOf(' ') + 1) : obj
+  const own = VZBOT_NAMES[name.toLowerCase()]
+  if (own) return own
   // QIDI's chamber heater and sensor, named in the language shown like the nozzle and bed.
   if (name.toLowerCase() === 'chamber') return t('common.chamber')
   return name

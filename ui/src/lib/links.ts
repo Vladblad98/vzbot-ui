@@ -3,6 +3,12 @@ export function fluiddUrl(path = ''): string {
   return `${location.origin}/fluidd/${path.replace(/^\//, '')}`
 }
 
+/** Mainsail stays on the printer's port 80, beside this page's own port. */
+export function mainsailUrl(): string {
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname)
+  return `http://${local ? 'vzbot.local' : location.hostname}/`
+}
+
 /** The web server's root page, where uninstalling Valve Oil puts QIDI's Fluidd back. */
 export function rootUrl(): string {
   return `${location.origin}/`

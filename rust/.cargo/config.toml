@@ -1,0 +1,4 @@
+# The Raspberry Pi's build is fully static and links with Rust's own linker, so it needs no C toolchain.
+[target.aarch64-unknown-linux-musl]
+linker = "rust-lld"
+rustflags = ["-C", "link-self-contained=yes"]

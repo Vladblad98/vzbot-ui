@@ -9,8 +9,8 @@ use crate::data::printer::Printer;
 /// auxiliary fans.
 pub const QIDI_FANS: [(&str, &str, i32); 3] = [
     ("fan_generic cooling_fan", "Part fan", 0),
-    ("fan_generic auxiliary_cooling_fan", "Aux fan", 2),
-    ("fan_generic chamber_circulation_fan", "Exhaust fan", 3),
+    ("fan_generic aux_fan", "Aux fan", 2),
+    ("fan_generic exhaust_fan", "Exhaust fan", 3),
 ];
 
 /// A fan Tune offers: its Klipper object, label, and M106 P index (None for a plain `[fan]`).
@@ -28,13 +28,8 @@ pub fn tune_fans(p: &Printer) -> Vec<TuneFan> {
         .filter(|(o, _, _)| p.has(o))
         .map(|(o, label, index)| TuneFan { object: o.to_string(), label, p: Some(*index) })
         .collect();
-    if !qidi.is_empty() {
-        return qidi;
-    }
-    if p.has("fan") {
-        return vec![TuneFan { object: "fan".into(), label: "Part fan", p: None }];
-    }
-    Vec::new()
+    let part = p.has("fan").then(|| TuneFan { object: "fan".into(), label: "Part fan", p: None });
+    part.into_iter().chain(qidi).collect()
 }
 
 /// Speed: `M220 S<percent>`.
@@ -61,8 +56,7 @@ pub fn pressure_advance(value: f64) -> String {
 pub fn fan(p: Option<i32>, percent: f64) -> String {
     let s255 = (percent.clamp(0.0, 100.0) / 100.0 * 255.0).round();
     match p {
-        None if s255 > 0.0 => format!("M106 S{}", gcode::number(s255)),
-        None => "M107".into(),
+        None => format!("M106 S{}", gcode::number(s255)),
         Some(index) => format!("M106 P{index} S{}", gcode::number(s255)),
     }
 }

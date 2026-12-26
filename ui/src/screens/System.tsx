@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { Segmented } from '../components/ui'
 import { DashboardPage, regionPage, stack } from '../dashboard'
 import { href, useSubPath } from '../lib/router'
@@ -6,12 +5,9 @@ import { useLoadSystemInfo } from '../components/system/system-info'
 import { Overview } from '../components/system/Overview'
 import { Services } from '../components/system/Services'
 import { Logs } from '../components/system/Logs'
-import { setScreenPopped } from '../components/system/screen-window'
-import { Diagnostics } from '../components/system/Diagnostics'
-import { openPopOut } from '../components/ssh-console/launcher'
 import { t, type MessageKey } from '../i18n'
 
-const TABS = ['overview', 'services', 'logs', 'diagnostics'] as const
+const TABS = ['overview', 'services', 'logs'] as const
 type Tab = (typeof TABS)[number]
 
 export function SystemScreen() {
@@ -19,11 +15,6 @@ export function SystemScreen() {
   const tab: Tab = TABS.some((v) => v === sub) ? (sub as Tab) : 'overview'
   // Overview and Services show it; Logs and Diagnostics don't.
   useLoadSystemInfo(tab === 'overview' || tab === 'services')
-  // The Printer screen and the SSH console were tabs here; a link to one opens its window.
-  useEffect(() => {
-    if (sub === 'screen') setScreenPopped(true)
-    if (sub === 'ssh') openPopOut()
-  }, [sub])
   const definition = regionPage({
     route: 'system', title: t('system.title'),
     regions: {
@@ -31,7 +22,6 @@ export function SystemScreen() {
       overview: () => <Overview />,
       services: () => <Services />,
       logs: () => <Logs />,
-      diagnostics: () => <Diagnostics />,
     },
     grid: stack(['tabs', tab]),
   })

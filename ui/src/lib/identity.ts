@@ -5,12 +5,12 @@
 import { t } from '../i18n'
 
 /** The tab title when no name is set, as index.html has it. */
-export const DEFAULT_TITLE = 'Valve Oil UI'
+export const DEFAULT_TITLE = 'VZbot'
 
 /** The tab title for a printer's name. */
 export function pageTitle(name: string | null | undefined): string {
   const n = name?.trim()
-  return n ? `${n} · Valve Oil` : DEFAULT_TITLE
+  return n ? n : DEFAULT_TITLE
 }
 
 /** A print running or paused and its whole percent. */
@@ -24,7 +24,7 @@ export function tabTitle(name: string | null | undefined, print: TitlePrint | nu
 }
 
 /** The home-screen name when no printer name is set, as index.html and manifest.json have it. */
-export const DEFAULT_APP_TITLE = 'Valve Oil'
+export const DEFAULT_APP_TITLE = 'VZbot'
 
 /** The name iOS offers for a home-screen icon: the printer's name alone, as the icon is too narrow for the suffix. */
 export function appTitle(name: string | null | undefined): string {

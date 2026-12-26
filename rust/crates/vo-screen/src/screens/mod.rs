@@ -22,6 +22,7 @@ pub mod probe_notice;
 pub mod qbox;
 pub mod saver;
 pub(crate) mod scroll;
+pub mod service;
 pub mod settings;
 pub mod standby;
 
@@ -51,6 +52,8 @@ pub enum Tab {
 /// A question over the screen.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Dialog {
+    /// Ask before a Service command moves or heats the printer.
+    Service(service::Op),
     /// Stop, when Fluidd's "Confirm emergency stop" is on.
     Estop,
     /// Cancel the print.
@@ -80,6 +83,8 @@ pub struct View {
     /// The Box tab's Box, slot, and page.
     pub qbox: qbox::BoxView,
     pub control: control::ControlView,
+    /// Service's filament temperature.
+    pub service: service::ServiceView,
     /// Preheat, over Home.
     pub preheat: Option<preheat::Preheat>,
     /// Dry, over Home.
@@ -124,6 +129,8 @@ pub enum Action {
     ControlTab(control::Sub),
     /// On Preheat.
     Preheat(preheat::Act),
+    /// On Service, and Home's Load and Unload.
+    Service(service::Act),
     /// On Dry, and Home's Stop while the bed dries.
     Dry(dry::Act),
     /// The heaters' chart.
@@ -191,8 +198,8 @@ impl Look {
             };
             Some(Rc::new(Image::from_pixmap(&pixmap, image_id(&(svg, own, oil)))))
         };
-        let logo = draw((40, 40), (22, 40));
-        let mark = draw((34, 34), (18, 32));
+        let logo = draw((40, 40), (40, 40));
+        let mark = draw((34, 34), (34, 34));
         let big_mark = draw((56, 56), (56, 56));
         Look { theme, logo, mark, big_mark }
     }
@@ -362,7 +369,6 @@ pub fn build_in(mut ui: Ui<Action>, s: &State, look: &Look, view: &View) -> Fram
     let setup = view.setup.as_ref().filter(|_| view.tab == Tab::Files);
     let back = match view.tab {
         Tab::Files => setup.map(|p| (format::display_name(&p.filename), Action::Files(files::FilesAction::Back))),
-        Tab::Box => qbox::title(&view.qbox, s.language()).map(|t| (t, Action::Box(qbox::BoxAction::Back))),
         Tab::Home if !printing => match (&view.preheat, &view.dry) {
             (Some(_), _) => {
                 Some((crate::data::i18n::text(s.language(), "Preheat").into(), Action::Preheat(preheat::Act::Back)))
@@ -406,10 +412,6 @@ pub fn build_in(mut ui: Ui<Action>, s: &State, look: &Look, view: &View) -> Fram
     }
     // Scrolling rows stay below the frame; keypads, questions and settings titles stay above it. The Box filament
     // page's strips scroll sideways under the rail, so it goes under the frame too, with its tag card over it.
-    let box_under = view.tab == Tab::Box && qbox::under_frame(&view.qbox) && !klipper::shown(s);
-    if box_under {
-        qbox::draw(&mut ui, s, &view.qbox);
-    }
     let title = if files_tab { frame::title_area(&ui, s) } else { frame::frame(&mut ui, s, look, view, &bar) };
     match view.tab {
         Tab::Settings => settings::draw(&mut ui, s, &view.settings, title),
@@ -425,11 +427,7 @@ pub fn build_in(mut ui: Ui<Action>, s: &State, look: &Look, view: &View) -> Fram
             Some(p) => print_setup::draw(&mut ui, s, p),
             None => files::draw(&mut ui, s, &view.files),
         },
-        Tab::Box if box_under => qbox::over(&mut ui, s, &view.qbox),
-        Tab::Box => {
-            qbox::draw(&mut ui, s, &view.qbox);
-            qbox::over(&mut ui, s, &view.qbox);
-        }
+        Tab::Box => service::draw(&mut ui, s, &view.service),
         Tab::Control => control::draw(&mut ui, s, &view.control),
     }
     if files_tab {
@@ -449,6 +447,19 @@ pub fn build_in(mut ui: Ui<Action>, s: &State, look: &Look, view: &View) -> Fram
     }
     let screen = Rect::new(0.0, 0.0, 800.0, 480.0);
     match view.dialog {
+        Some(Dialog::Service(op)) => {
+            let (question, detail) = service::question(op, &view.service);
+            widgets::confirm_body(
+                &mut ui,
+                screen,
+                question,
+                &detail,
+                Label::new("Отмена", 16.0),
+                (Label::new("Выполнить", 16.0), ButtonKind::Primary),
+                Action::Dismiss,
+                Action::Service(service::Act::Confirm(op)),
+            )
+        }
         Some(Dialog::Estop) => {
             let (question, keep, stop) =
                 (ui.tr("Stop the printer now?"), ui.tr("Keep going"), crate::data::i18n::estop(ui.locale()));

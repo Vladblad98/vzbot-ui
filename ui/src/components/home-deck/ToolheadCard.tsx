@@ -8,7 +8,7 @@ import { useBedDryHome, useJobActive, usePrinting } from '../../state/job'
 import { extrudeGcode, gcode, moveGcode } from '../control/gcode'
 import { Z_SPEED, Z_STEPS, axisSpeed, useClientMacro, useSteppersOn, useToolItems, useZEnds, useZOffsetControls, useZUp, type ZEnd } from '../control/Move'
 import { BoxTools } from '../box/BoxTools'
-import { printer, useHasCommand, useKlippyReady, usePrinter } from '../../state/printer'
+import { printer, useKlippyReady, usePrinter } from '../../state/printer'
 import { useUiSetting } from '../settings/fluidd'
 import { useBoxSelect } from '../box/use-box-select'
 import { toast } from '../toast'
@@ -119,7 +119,8 @@ function MoveBody({ homed, free, onFree }: { homed: string; free: boolean; onFre
   const clientMacro = useClientMacro()
   const [mode, setMode] = useMode()
   const { small, big } = MODES[mode]
-  const canFree = useHasCommand('SET_KINEMATIC_POSITION')
+  // VZbot: moves without homing ignore the axis limits, so they are never offered.
+  const canFree = false
   const steppersOn = useSteppersOn()
   const can = (a: string) => !printing && ready && (homed.includes(a) || free)
   // A homed axis jogs as usual, inside its limits; an unhomed one moves only with "Move without homing" on.

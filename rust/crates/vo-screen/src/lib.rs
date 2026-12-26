@@ -26,6 +26,9 @@
 // Widgets take a box, content, colors, and an action; layouts are clearer with them spelled out than bundled.
 #![allow(clippy::too_many_arguments, clippy::type_complexity)]
 
+/// The version Settings → About shows.
+pub const VERSION: &str = "26.12.23.2-vzbot.1";
+
 pub mod app;
 pub mod cli;
 pub mod data;

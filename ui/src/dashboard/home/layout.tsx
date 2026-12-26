@@ -4,7 +4,7 @@ import { CameraDeck } from '../../components/home-deck/CameraDeck'
 import { MacrosDeck } from '../../components/home-deck/Deck'
 import { OutputsDeck } from '../../components/home-deck/OutputsCard'
 import { BoxDeck } from '../../components/home-deck/BoxDeck'
-import { ExternalSpoolDeck } from '../../components/home-deck/ExternalSpoolDeck'
+import { VzbotDeck } from '../../components/home-deck/VzbotDeck'
 import { ToolheadCard } from '../../components/home-deck/ToolheadCard'
 import { TempsCard } from '../../components/home-deck/TempsCard'
 import { RecentFiles } from '../../components/home-deck/RecentFiles'
@@ -136,7 +136,7 @@ export function homeDefinition(resolved: ResolvedHome, view: ViewName, settings:
     route: 'home', allowedKinds: WIDGET_IDS, blocks,
     registry: {
       print: { kind: 'widget', render: cards.renderPrint, label: t('home.editor.widgets.print') },
-      filament: { kind: 'widget', render: () => cards.boxPresent ? <BoxDeck /> : <ExternalSpoolDeck />, label: t('home.editor.widgets.filament') },
+      filament: { kind: 'widget', render: () => cards.boxPresent ? <BoxDeck /> : <VzbotDeck />, label: t('home.editor.widgets.filament') },
       camera: { kind: 'widget', available: cards.camera, render: () => <CameraDeck cameras={cards.cameras} />, label: t('home.editor.widgets.camera') },
       spoolman: { kind: 'widget', available: cards.spoolman, render: ({ grouped }) => <SpoolmanCard grouped={grouped} />, label: t('home.editor.widgets.spoolman') },
       outputs: { kind: 'widget', render: ({ grouped }) => <OutputsDeck grouped={grouped} />, label: t('home.editor.widgets.outputs') },

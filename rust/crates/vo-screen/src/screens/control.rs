@@ -354,8 +354,9 @@ fn all_homed(th: &Toolhead) -> bool {
 }
 
 /// Whether Klipper can move without homing: it has SET_KINEMATIC_POSITION.
-fn can_move_unhomed(s: &State) -> bool {
-    s.commands.iter().any(|c| c == FORCE_MOVE_COMMAND)
+/// VZbot: never. Such moves ignore the axis limits.
+fn can_move_unhomed(_: &State) -> bool {
+    false
 }
 
 /// Whether a command is one a move without homing waits for: a home, or another move without homing.

@@ -465,7 +465,7 @@ fn live_tiles(s: &State, job: &Job, meta: Option<&FileMeta>) -> [(String, String
     let part = if p.has("fan") { "fan" } else { "fan_generic cooling_fan" };
     let fan = p.num(part, "speed").map_or("—".to_string(), |v| format!("{:.0}", v * 100.0));
     let aux = p
-        .num("fan_generic auxiliary_cooling_fan", "speed")
+        .num("fan_generic aux_fan", "speed")
         .map_or(String::new(), |v| format!("{} {:.0}%", crate::data::i18n::text(s.language(), "Aux fan"), v * 100.0));
     [
         (

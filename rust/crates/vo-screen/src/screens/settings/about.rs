@@ -15,26 +15,9 @@ const ROW: f32 = 52.0;
 
 /// The rows: (name, value or None when unknown, a note under the value).
 pub fn rows(s: &State) -> Vec<(&'static str, Option<String>, Option<String>)> {
-    let u = &s.system.updates;
-    let st = u.status.as_ref();
     let v = &s.system.versions;
-    let dev = st.and_then(|st| st.dev_build()).map(|d| match (s.language(), d.is_empty()) {
-        (crate::data::i18n::Language::Hungarian, true) => "Fejlesztői verzió".to_string(),
-        (crate::data::i18n::Language::English, true) => "Dev build".to_string(),
-        (crate::data::i18n::Language::French, true) => "Version de dév.".to_string(),
-        (crate::data::i18n::Language::Hungarian, false) => format!("Fejlesztői verzió {d}"),
-        (crate::data::i18n::Language::English, false) => format!("Dev build {d}"),
-        (crate::data::i18n::Language::French, false) => format!("Version de dév. {d}"),
-        (crate::data::i18n::Language::Russian, true) => "Версия для разработки".to_string(),
-        (crate::data::i18n::Language::Russian, false) => format!("Версия для разработки {d}"),
-        (crate::data::i18n::Language::Chinese, true) => "开发版".to_string(),
-        (crate::data::i18n::Language::Japanese, true) => "開発ビルド".to_string(),
-        (crate::data::i18n::Language::Chinese, false) => format!("开发版 {d}"),
-        (crate::data::i18n::Language::Japanese, false) => format!("開発ビルド {d}"),
-    });
     vec![
-        ("Valve Oil", st.and_then(|st| st.release.clone()), dev),
-        ("QIDI firmware", st.and_then(|st| st.firmware.clone()), None),
+        ("VZbot UI", Some(crate::VERSION.into()), Some("на основе Valve Oil, GPLv3".into())),
         ("Klipper", v.klipper.clone(), None),
         ("Moonraker", v.moonraker.clone(), None),
         ("Host name", v.hostname.clone(), None),
@@ -46,18 +29,9 @@ pub fn draw(ui: &mut Ui<Action>, s: &State) {
     let t = ui.theme;
     let (line, ink, ink_2, ink_3) = (t.line, t.ink, t.ink_2, t.ink_3);
     let rows = rows(s);
-    // The time zone and the clock share a card.
-    let (zone_h, clock_h) = (super::time_zone::ROW_CARD, super::time_zone::CLOCK_ROW);
-    let first = Rect::new(c.x, c.y, c.w, zone_h + 1.0 + clock_h);
-    widgets::card(ui, first);
-    super::time_zone::row(ui, s, Rect::new(c.x, c.y, c.w, zone_h));
-    ui.push(Step::Box { r: Rect::new(c.x, c.y + zone_h, c.w, 1.0), radius: 0.0, fill: line, ring: None });
-    super::time_zone::clock_row(ui, s, Rect::new(c.x, c.y + zone_h + 1.0, c.w, clock_h));
-    let top = first.bottom() + 12.0;
+    let top = c.y;
     let r = Rect::new(c.x, top, c.w, rows.len() as f32 * ROW);
     widgets::card(ui, r);
-    // Before the status service has answered, Valve Oil's own versions are still coming.
-    let waiting = s.system.updates.status.is_none() && !s.system.updates.unavailable;
     for (i, (name, value, note)) in rows.iter().enumerate() {
         let row = Rect::new(r.x, r.y + i as f32 * ROW, r.w, ROW);
         if i > 0 {
@@ -68,7 +42,6 @@ pub fn draw(ui: &mut Ui<Action>, s: &State) {
         widgets::text(ui, inner.x, inner.center_y() - lh(15.0) / 2.0, lh(15.0), ui.tr(name), style, ink_2);
         let (text, color, weight) = match value {
             Some(v) => (v.clone(), ink, SEMIBOLD),
-            None if waiting && i < 2 => ("…".to_string(), ink_3, 400),
             None => (ui.tr("Unknown").to_string(), ink_3, 400),
         };
         let h = lh(15.0) + note.as_ref().map_or(0.0, |_| lh(12.0));

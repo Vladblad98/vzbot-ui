@@ -385,12 +385,8 @@ pub enum Act {
 }
 
 /// The tabs in the top bar, as the mockup's `Segments`.
-const PANES: [(Pane, &str); 6] = [
+const PANES: [(Pane, &str); 2] = [
     (Pane::Screen, "Screen"),
-    (Pane::Updates, "Updates"),
-    (Pane::Network, "Network"),
-    (Pane::Printer, "Printer"),
-    (Pane::Calibration, "Calibration"),
     (Pane::About, "About"),
 ];
 
@@ -416,7 +412,7 @@ pub fn draw(ui: &mut Ui<Action>, s: &State, local: &Local, title: Rect) {
         timelapse::choices(ui, s, local.choose);
         return;
     }
-    if local.pane == Pane::Calibration && local.bed_screws.open {
+    if local.pane == Pane::Calibration {
         super::bed_screws::title(ui, title);
         super::bed_screws::draw(ui, s, &local.bed_screws);
         return;
@@ -446,7 +442,7 @@ pub fn draw(ui: &mut Ui<Action>, s: &State, local: &Local, title: Rect) {
             printer::choices(ui, s, local.choose, local.quiet_hours);
             printer::mesh_keypad(ui, s, local.mesh_keypad.as_ref());
         }
-        Pane::Calibration => super::calibration::draw(ui, s, &local.calibration, &local.motion),
+        Pane::Calibration => {}
         Pane::About => about::draw(ui, s),
     }
     if let Some(ask) = &local.ask {

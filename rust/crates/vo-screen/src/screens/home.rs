@@ -53,7 +53,11 @@ pub fn draw(ui: &mut Ui<Action>, s: &State) {
     let third = (c.w - 2.0 * GAP) / 3.0;
     let (last, loaded) = middle.split_right(third, GAP);
     last_print(ui, last, s);
-    loaded_card(ui, loaded, s, &model);
+    if b.box_count > 0 {
+        loaded_card(ui, loaded, s, &model);
+    } else {
+        super::service::home_card(ui, loaded, s);
+    }
 }
 
 /// The heater tiles, one column each (three on a Max 4: nozzle, bed, chamber), and Preheat, or Cool down while any
@@ -615,8 +619,8 @@ fn loaded_card(ui: &mut Ui<Action>, r: Rect, s: &State, model: &crate::data::box
 /// A fan's short name on the strip.
 fn fan_label(object: &str) -> &'static str {
     match object {
-        "fan_generic auxiliary_cooling_fan" => "Aux",
-        "fan_generic chamber_circulation_fan" => "Exhaust",
+        "fan_generic aux_fan" => "Aux",
+        "fan_generic exhaust_fan" => "Exhaust",
         _ => "Part",
     }
 }
