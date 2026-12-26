@@ -1,0 +1,38 @@
+import { useState } from 'react'
+import { FileX, FileText } from 'lucide-react'
+import { thumbnailUrl, type FileMeta } from '../../state/files'
+import { Swatches, confirmDelete } from '../ui'
+import { attempt } from '../toast'
+import { deleteJob } from '../../state/history'
+import { displayName, fmtDateTime } from '../../lib/format'
+import { t } from '../../i18n'
+import { StatusPill } from '../files/cells'
+import { cellText, columnColors, type Column, type Job } from './logic'
+
+/** A G-code file's slicer thumbnail, or a file icon (crossed out when the file is gone). */
+export function Thumb({ filename, meta, size = 40, exists = true, className = '' }: { filename: string; meta: FileMeta | Record<string, never> | null | undefined; size?: number; exists?: boolean; className?: string }) {
+  const [failed, setFailed] = useState(false)
+  const url = exists && !failed ? thumbnailUrl(filename, meta as FileMeta | null, size) : null
+  return (
+    <span className={`grid flex-none place-items-center overflow-hidden rounded-lg well text-ink-3 ${className}`} style={{ width: size, height: size }}>
+      {url ? <img src={url} alt="" loading="lazy" className="h-full w-full object-contain" onError={() => setFailed(true)} /> : exists ? <FileText size={size * 0.45} /> : <FileX size={size * 0.45} />}
+    </span>
+  )
+}
+
+export async function askDeleteJob(j: Job) {
+  if (await confirmDelete(t('history.job.delete_title'), t('history.job.delete_body', { name: displayName(j.filename), time: fmtDateTime(j.start_time * 1000) }))) await attempt(() => deleteJob(j.job_id))
+}
+
+/** A history table cell: status as a pill, colors as swatches, the rest as text. */
+export function Cell({ job, col }: { job: Job; col: Column }) {
+  if (col.kind === 'status') return <StatusPill status={job.status} />
+  if (col.kind === 'colors') {
+    const v = columnColors(job, col)
+    return v ? <Swatches colors={v.filter((c): c is string => typeof c === 'string' && c !== '')} /> : <span className="text-ink-3">—</span>
+  }
+  const text = cellText(job, col)
+  if (text == null) return <span className="text-ink-3">—</span>
+  return <span className="num">{Array.isArray(text) ? text.join(', ') : text}</span>
+}
+

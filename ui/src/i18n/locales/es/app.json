@@ -1,0 +1,203 @@
+{
+  "details": "Detalles",
+  "nav": {
+    "home": "Inicio",
+    "files": "Archivos",
+    "control": "Control",
+    "console": "Consola",
+    "tune": "Afinar",
+    "history": "Historial",
+    "system": "Sistema",
+    "settings": "Ajustes",
+    "updates": "Actualizar",
+    "more": "Más",
+    "open_fluidd": "Abrir Fluidd",
+    "updating": "Actualizando"
+  },
+  "conn": {
+    "connecting": "Conectando con la impresora…",
+    "unreachable": "No se puede conectar con la impresora",
+    "trying": "Reintentando {{url}}."
+  },
+  "update_banner": {
+    "updating": "Valve Oil está actualizando la impresora."
+  },
+  "tab_title": {
+    "printing": "{{pct}}% · {{title}}",
+    "paused": "En pausa · {{pct}}% · {{title}}"
+  },
+  "status": {
+    "offline": "Sin conexión",
+    "klipper_startup": "Klipper iniciando",
+    "klipper_error": "Error de Klipper",
+    "klipper_shutdown": "Klipper apagado",
+    "klipper_disconnected": "Klipper desconectado",
+    "klipper_unknown": "Klipper: estado desconocido",
+    "klipper_state": "Klipper: {{state}}",
+    "printing": "Imprimiendo · {{pct}}%",
+    "resuming": "Reanudando",
+    "box_busy": "Box ocupado",
+    "busy": "Ocupada"
+  },
+  "heaters": {
+    "nozzle": "Boquilla",
+    "bed": "Cama",
+    "chamber": "Recinto",
+    "box": "Box {{n}}",
+    "part_fan": "Ventilador de pieza",
+    "aux_fan": "Ventilador auxiliar",
+    "chamber_exhaust": "Extracción del recinto"
+  },
+  "save_config": {
+    "waits": "Guardar la configuración reinicia Klipper, así que espera a que termine la impresión.",
+    "confirm_title": "¿Guardar la configuración y reiniciar Klipper?",
+    "confirm_body": "SAVE_CONFIG escribe los cambios pendientes de Klipper en printer.cfg y reinicia Klipper.",
+    "changed": "Cambios: {{sections}}",
+    "button": "Guardar configuración"
+  },
+  "topbar": {
+    "switch_theme": "Cambiar tema",
+    "estop": "Parada de emergencia",
+    "estop_short": "Parar",
+    "estop_title": "Parada de emergencia: detiene la impresora al instante. Después hay que reiniciar Klipper.",
+    "estop_confirm_title": "¿Parada de emergencia?",
+    "estop_confirm_body": "Klipper detiene la impresora al instante y después hay que reiniciarlo.",
+    "ssh_console": "Consola SSH",
+    "printer_screen": "Pantalla de la impresora"
+  },
+  "warnings": {
+    "calibrate": "Calibrar impresora",
+    "support_issue": "Abrir una incidencia de soporte"
+  },
+  "klippy": {
+    "starting": "Klipper se está iniciando…",
+    "stopped": "Klipper se detuvo",
+    "error": "Klipper informó de un error",
+    "not_running": "Klipper no está en marcha",
+    "firmware_restart": "Reiniciar firmware",
+    "restart": "Reiniciar Klipper",
+    "edit_config": "Editar configuración",
+    "logs": "Registros",
+    "message_all": "Mostrar todo",
+    "message_less": "Mostrar menos"
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "title_count": "Notificaciones, {{n}}",
+    "clear_all": "Borrar todas",
+    "none": "No hay notificaciones",
+    "klipper_warnings": "Avisos de Klipper",
+    "moonraker_warnings": "Avisos de Moonraker",
+    "announcements": "Anuncios",
+    "more_info": "Más información",
+    "snooze": "Posponer",
+    "snooze_hour": "1 hora",
+    "snooze_day": "1 día",
+    "snooze_week": "7 días"
+  },
+  "units": {
+    "g": "{{n}} g",
+    "gb": "{{n}} GB"
+  },
+  "health": {
+    "title": "Estado de la impresora",
+    "timers": "Temporizadores",
+    "host_cpu": "CPU del host",
+    "memory": "Memoria",
+    "host_temp": "Temp. del host",
+    "free_space": "Espacio libre",
+    "up_for": "En marcha",
+    "mcu_load": "Carga de MCU",
+    "mcu_load_hint": "Lo ocupado que está cada microcontrolador",
+    "mainboard": "Placa base",
+    "warn": "Estado de la impresora: una lectura está alta",
+    "bad": "Estado de la impresora: una lectura está demasiado alta"
+  },
+  "temps": {
+    "off": "apagado"
+  },
+  "chart": {
+    "title": "Temperaturas",
+    "show": "Mostrar {{name}}",
+    "hide": "Ocultar {{name}}",
+    "now": "ahora",
+    "minutes_back": "−{{m}} min",
+    "seconds_ago": "hace {{s}} s",
+    "aria": "Historial de temperaturas"
+  },
+  "mini_console": {
+    "title": "Consola",
+    "open": "Abrir la consola"
+  },
+  "file": {
+    "new": "Nuevo",
+    "printed": "Impreso",
+    "printed_times": "Impreso {{n}}×",
+    "cancelled": "Cancelado",
+    "failed": "Falló",
+    "more_for": "Más opciones de {{name}}"
+  },
+  "print": {
+    "started": "Imprimiendo {{name}}",
+    "hold_delete": "Mantén para eliminar",
+    "start": "Imprimir",
+    "layers": "Capas de {{n}} mm",
+    "modified": "modificado {{ago}}",
+    "busy": "Hay una impresión en curso. Inicia esta cuando termine.",
+    "box_off": "El QIDI Box está desactivado. Actívalo desde la tarjeta del Box.",
+    "choose_slots": "Elige la ranura del Box para cada filamento del archivo, o la bobina externa para todos. Solo aparecen las ranuras cargadas con el mismo tipo de filamento; se emparejan por el color más parecido.",
+    "unnamed": "Este archivo no indica qué filamentos usa, así que aparecen todos los filamentos de su proyecto del slicer. Los que queden sin ranura mantienen la última ranura asignada.",
+    "external_spool": "Bobina externa",
+    "none_of_type": "No hay filamento {{type}} cargado en el Box.",
+    "none_matching": "No hay filamento compatible cargado en el Box.",
+    "map_all": "Elige una ranura del Box o la bobina externa para cada filamento.",
+    "no_toolhead_filament": "No se detecta filamento en el cabezal. Carga la bobina externa antes de imprimir.",
+    "no_slots": "Ninguna ranura del Box tiene filamento cargado.",
+    "options_sub": "Solo para esta impresión. Las siguientes, y las que se inician desde un laminador, usan los ajustes de la impresora.",
+    "mesh": "Malla de la cama",
+    "mesh_fresh": "Medir el área de la impresión",
+    "mesh_load": "Cargar {{name}}",
+    "mesh_missing": "Cargar {{name}} (no guardada)",
+    "polar_cooler": "Enfriador polar",
+    "drying": "El filamento se está secando en la cama. Detén el secado para imprimir.",
+    "start_when": "Inicio",
+    "now": "Ahora",
+    "later": "Más tarde",
+    "date": "Fecha",
+    "time": "Hora",
+    "schedule": "Programar",
+    "replaces": "Reemplaza {{file}}, programado para el {{time}}.",
+    "scheduled": "{{file}} empezará el {{time}}."
+  },
+  "upload": {
+    "progress": "Subiendo {{pct}}%",
+    "drop": "Suelta G-code o .gcode.3mf",
+    "click": "o haz clic para subir",
+    "uploading_one": "Subiendo {{count}} archivo",
+    "uploading_other": "Subiendo {{count}} archivos",
+    "title": "Subidas",
+    "cancelled": "Cancelada",
+    "failed": "Falló",
+    "cancel_named": "Cancelar {{name}}"
+  },
+  "moonraker": {
+    "connection_closed": "Conexión cerrada",
+    "not_connected": "Sin conexión con Moonraker",
+    "timed_out": "{{method}} agotó el tiempo de espera",
+    "misread": "No enviado: Klipper leería mal el número en {{command}}"
+  },
+  "probe_offset": {
+    "title": "Se restableció el offset Z de la sonda",
+    "changed_closer": "Valve Oil devolvió el offset Z de la sonda al valor de QIDI, {{to}} mm. Era {{from}} mm, así que ahora se imprime {{shift}} mm más cerca de la cama que antes.",
+    "changed_farther": "Valve Oil devolvió el offset Z de la sonda al valor de QIDI, {{to}} mm. Era {{from}} mm, así que ahora se imprime {{shift}} mm más lejos de la cama que antes.",
+    "from_now_on": "A partir de ahora, ajusta el offset Z solo con el offset Z de impresión, que la impresora guarda entre impresiones.",
+    "adjust": "Para imprimir como antes, cámbialo en {{adjust}} mm.",
+    "prints_wait": "Las impresiones no empezarán hasta que lo confirmes.",
+    "understand": "Entendido"
+  },
+  "load_failed": {
+    "title": "No se pudo mostrar esta página",
+    "detail": "Puede que Valve Oil UI se haya actualizado desde que se abrió esta pestaña. Recarga la página para continuar.",
+    "reload": "Recargar"
+  }
+}

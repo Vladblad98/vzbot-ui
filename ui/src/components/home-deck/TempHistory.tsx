@@ -1,0 +1,286 @@
+// The Temperatures card's full chart: every heater and sensor the card shows, over the time the page keeps, with heater
+// power in a lane underneath. Opened from the card's Chart button, or from a heater's little chart with that heater
+// picked: its line is drawn on top and the others fade.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Dialog } from '../ui'
+import { TEMP_POINTS, usePrinter, type TempSeries } from '../../state/printer'
+import { useStored } from '../../lib/browser'
+import { bucketPoints, chartRange, linePath, positiveSpan, timeTicks } from '../temp-chart-points'
+import { YGrid } from '../TempChart'
+import { AxisText, pointerX } from '../chart'
+import { useResize } from '../../lib/resize'
+import { t } from '../../i18n'
+
+/** A line on the chart. Sensors carry the group the card lists them under (Box 1, Printer). */
+export type ChartSeries = { obj: string; label: string; color: string; heater: boolean; group?: string }
+/** A sensor group's heading on the legend, with its note (a Box's humidity). */
+export type ChartGroup = { label: string; note?: string }
+
+/** Windows in seconds: 10, 30, and 60 minutes, up to the history kept, and all of it when that falls between. */
+export function chartWindows(kept = TEMP_POINTS) {
+  const out = [600, 1800, 3600].filter((s) => s <= kept)
+  if (kept > 600 && kept < 3600 && !out.includes(kept)) out.push(kept)
+  return out
+}
+
+const ago = (s: number) => (s < 60 ? t('app.chart.seconds_ago', { s }) : t('common.time.minutes_ago', { m: Math.round(s / 60) }))
+
+export function TempHistoryDialog({ series, groups, picked: firstPick, onClose }: { series: ChartSeries[]; groups: ChartGroup[]; picked: string | null; onClose: () => void }) {
+  const windows = chartWindows()
+  const [stored, setStored] = useStored('vo-temp-chart-window', String(windows[windows.length - 1]))
+  const win = windows.includes(Number(stored)) ? Number(stored) : windows[windows.length - 1]
+  const [power, setPower] = useStored<'1' | '0'>('vo-temp-chart-power', '1')
+  // Every heater shows when the chart opens; sensors start hidden.
+  const [hidden, setHidden] = useState(() => new Set(series.filter((x) => !x.heater).map((x) => x.obj)))
+  const [picked, setPicked] = useState(firstPick)
+  const show = (obj: string) => setHidden((h) => new Set([...h].filter((o) => o !== obj)))
+  const hide = (obj: string) => {
+    setHidden((h) => new Set([...h, obj]))
+    setPicked((p) => (p === obj ? null : p))
+  }
+  const title = (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="mr-auto">{t('app.chart.title')}</span>
+      <button type="button" className={`tcx-chip ${power === '1' ? 'on' : ''}`} aria-pressed={power === '1'} onClick={() => setPower(power === '1' ? '0' : '1')}>
+        {t('home.temps.power')}
+      </button>
+      {windows.length > 1 && (
+        <div className="tcx-seg" role="group" aria-label={t('home.temps.window')}>
+          {windows.map((w) => (
+            <button key={w} type="button" aria-pressed={w === win} className={w === win ? 'on' : ''} onClick={() => setStored(String(w))}>
+              {t('common.time.minutes', { m: w / 60 })}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+  return (
+    <Dialog open onClose={onClose} title={title} size="full">
+      <div className="tcx-body">
+        <HistoryChart series={series.filter((x) => !hidden.has(x.obj))} picked={picked && !hidden.has(picked) ? picked : null} power={power === '1'} win={win} />
+        <Legend
+          series={series}
+          groups={groups}
+          hidden={hidden}
+          picked={picked}
+          onShow={show}
+          onHide={hide}
+          onPick={(obj) => setPicked((p) => (p === obj ? null : obj))}
+        />
+      </div>
+    </Dialog>
+  )
+}
+
+// Two taps on the same line this close together are a double tap.
+const DOUBLE_TAP_MS = 350
+
+/**
+ * Every heater and sensor, by group. A tap shows a hidden line, and on a shown line highlights it, or stops
+ * highlighting it. A double tap (or Delete) hides it. The first tap of a double tap still highlights for a moment.
+ */
+function Legend({ series, groups, hidden, picked, onShow, onHide, onPick }: { series: ChartSeries[]; groups: ChartGroup[]; hidden: Set<string>; picked: string | null; onShow: (obj: string) => void; onHide: (obj: string) => void; onPick: (obj: string) => void }) {
+  const live = usePrinter((s) => Object.fromEntries(series.map((x) => [x.obj, `${s.status[x.obj]?.temperature ?? ''}|${s.status[x.obj]?.target ?? ''}`])))
+  // Counted here rather than from the click's `detail`, which touch browsers don't all count.
+  const lastTap = useRef<{ obj: string; at: number } | null>(null)
+  const tap = (obj: string) => {
+    const now = performance.now()
+    const double = lastTap.current?.obj === obj && now - lastTap.current.at < DOUBLE_TAP_MS
+    lastTap.current = double ? null : { obj, at: now }
+    if (double) onHide(obj)
+    else if (hidden.has(obj)) onShow(obj)
+    else onPick(obj)
+  }
+  const row = (x: ChartSeries) => {
+    const off = hidden.has(x.obj)
+    const [temp, target] = live[x.obj].split('|').map((v) => (v === '' ? null : Number(v)))
+    return (
+      <button
+        key={x.obj}
+        type="button"
+        className={`tcx-lg ${off ? 'off' : ''} ${picked === x.obj && !off ? 'sel' : ''}`}
+        style={{ '--c': x.color } as React.CSSProperties}
+        aria-pressed={!off && picked === x.obj}
+        title={t('home.temps.line_title', { name: x.label })}
+        onClick={() => tap(x.obj)}
+        onKeyDown={(e) => {
+          if (e.key === 'Delete' || e.key === 'Backspace') {
+            e.preventDefault()
+            onHide(x.obj)
+          }
+        }}
+      >
+        <i aria-hidden />
+        <span className="nm">{x.label}</span>
+        <span className="num v">
+          {temp != null ? `${temp.toFixed(1)}°` : '—'}
+          {target ? <small>→ {Math.round(target)}°</small> : null}
+        </span>
+      </button>
+    )
+  }
+  const section = (label: ReactNode, rows: ChartSeries[], note?: string) =>
+    rows.length > 0 && (
+      <div key={String(label)}>
+        <h4>
+          {label}
+          {note && <span>{note}</span>}
+        </h4>
+        {rows.map(row)}
+      </div>
+    )
+  return (
+    <div className="tcx-legend">
+      {section(t('home.temps.heaters'), series.filter((x) => x.heater))}
+      {groups.map((g) => section(g.label, series.filter((x) => !x.heater && x.group === g.label), g.note))}
+      <p className="hint">{t('home.temps.legend_hint')}</p>
+    </div>
+  )
+}
+
+function HistoryChart({ series, picked, power, win }: { series: ChartSeries[]; picked: string | null; power: boolean; win: number }) {
+  const temps = usePrinter((s) => s.temps)
+  const [size, setSize] = useState({ w: 800, h: 420 })
+  const box = useResize<HTMLDivElement>((_, r) => r && setSize({ w: Math.max(240, r.width), h: Math.max(220, r.height) }))
+  const [hover, setHover] = useState<number | null>(null)
+  // The lines are built again only when the history, the lines shown, or the chart's size change, not for each
+  // render of the card behind or each move of the pointer.
+  const seriesKey = JSON.stringify(series)
+  // series is read through its key, as the card builds it anew each render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const g = useMemo(() => layout(series, temps, picked, power, win, size), [seriesKey, temps, picked, power, win, size])
+  const { data, lane, W, H, pad, PH, ih, iw, laneTop, xAge, yAt, ticks, gridLines, paths } = g
+
+  // Pointer moves are taken once a frame.
+  const move = useRef<number | null>(null)
+  const moveFrame = useRef(0)
+  useEffect(() => () => cancelAnimationFrame(moveFrame.current), [])
+  const longest = Math.max(0, ...data.map((d) => d.vals.length))
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    move.current = pointerX(e)
+    if (moveFrame.current) return
+    moveFrame.current = requestAnimationFrame(() => {
+      moveFrame.current = 0
+      const x = move.current
+      if (x == null) return
+      const age = Math.round(((pad.l + iw - x) / iw) * (win - 1))
+      setHover(age >= 0 && age < longest ? age : null)
+    })
+  }
+  const leave = () => {
+    move.current = null
+    setHover(null)
+  }
+  const at = (vals: number[], age: number) => vals[vals.length - 1 - age]
+
+  return (
+    <div ref={box} className="tcx-chart">
+      <svg width={W} height={H} className="absolute inset-0 block touch-none" onPointerMove={onMove} onPointerLeave={leave} role="img" aria-label={t('app.chart.aria')}>
+        {gridLines}
+        {lane && (
+          <g>
+            <AxisText x={pad.l} y={laneTop - 7} fontWeight={600}>
+              {t('home.temps.power')}
+            </AxisText>
+            {[0, 0.5, 1].map((p) => (
+              <g key={p}>
+                <line x1={pad.l} x2={W - pad.r} y1={g.yPower(p)} y2={g.yPower(p)} stroke="var(--line)" strokeDasharray={p === 0.5 ? '2 4' : undefined} />
+                <AxisText x={pad.l - 6} y={g.yPower(p) + 3.5} textAnchor="end">
+                  {p * 100}%
+                </AxisText>
+              </g>
+            ))}
+          </g>
+        )}
+        {ticks.map((tick) => (
+          <AxisText key={tick.x} x={tick.x} y={H - 5} textAnchor={tick.now ? 'end' : tick.x === pad.l ? 'start' : 'middle'}>
+            {tick.text}
+          </AxisText>
+        ))}
+        {paths}
+        {hover != null && (
+          <g>
+            <line x1={xAge(hover)} x2={xAge(hover)} y1={pad.t} y2={lane ? laneTop + PH : pad.t + ih} stroke="var(--ink-3)" strokeDasharray="2 3" />
+            {data.map((d) => {
+              const v = at(d.vals, hover)
+              return v > 0 ? <circle key={d.x.obj} cx={xAge(hover)} cy={yAt(v)} r={3.5} fill={d.x.color} stroke="var(--surface)" strokeWidth={1.5} /> : null
+            })}
+          </g>
+        )}
+      </svg>
+      {hover != null && (
+        <div
+          className="tcx-tip"
+          style={{ transform: `translateX(clamp(0px, calc(${xAge(hover)}px ${xAge(hover) > W / 2 ? '- 14px - 100%' : '+ 14px'}), calc(${W}px - 100%)))` }}
+        >
+          <div className="when">{hover === 0 ? t('app.chart.now') : ago(hover)}</div>
+          {data.map((d) => {
+            const v = at(d.vals, hover)
+            const tg = at(d.targets, hover)
+            const p = at(d.powers, hover)
+            return (
+              <div key={d.x.obj} className="l" style={{ '--c': d.x.color } as React.CSSProperties}>
+                <i />
+                <span>{d.x.group && !d.x.heater ? `${d.x.group} · ${d.x.label}` : d.x.label}</span>
+                <b className="num">
+                  {v > 0 ? `${v.toFixed(1)}°` : '—'}
+                  {tg > 0 && <small> → {Math.round(tg)}°</small>}
+                  {p > 0.005 && <em> {Math.round(p * 100)}%</em>}
+                </b>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The chart's scales, grid, and lines for its size, which is everything but the pointer's crosshair. */
+function layout(series: ChartSeries[], temps: Record<string, TempSeries>, picked: string | null, power: boolean, win: number, size: { w: number; h: number }) {
+  // Each line's samples in the window, newest last; `first` is the first one's number in the whole history.
+  const data = series.map((x) => {
+    const h = temps[x.obj]
+    const all = h?.temperatures ?? []
+    const end = h?.end ?? all.length
+    const vals = all.slice(-win)
+    return { x, vals, first: end - vals.length, targets: x.heater ? (h?.targets ?? []).slice(-win) : [], powers: x.heater ? (h?.powers ?? []).slice(-win) : [] }
+  })
+  const lane = power && data.some((d) => d.powers.length > 0)
+  const W = size.w
+  const H = size.h
+  const pad = { l: 40, r: 10, t: 8, b: 20 }
+  const PH = lane ? Math.min(80, Math.round(H * 0.18)) : 0
+  const gap = lane ? 24 : 0
+  const iw = W - pad.l - pad.r
+  const ih = H - pad.t - pad.b - gap - PH
+
+  const { bottom, top, step } = chartRange(...positiveSpan(data.flatMap((d) => [d.vals, d.targets])), 4, [2, 5, 10, 20, 25, 50, 100])
+  // Every line ends at "now" on the right; a sample `age` seconds old sits that far back.
+  const xAge = (age: number) => pad.l + iw - (age / (win - 1)) * iw
+  const yAt = (v: number) => pad.t + ih - ((v - bottom) / (top - bottom)) * ih
+  const laneTop = pad.t + ih + gap
+  const yPower = (p: number) => laneTop + PH - Math.max(0, Math.min(1, p)) * PH
+  const stride = Math.max(1, Math.floor(win / (iw / 2)))
+  const path = (vals: number[], first: number, how: 'mean' | 'last', y: (v: number) => number, zeroIsGap = true) =>
+    linePath(bucketPoints(vals, first, stride, how, zeroIsGap), (i) => xAge(vals.length - 1 - i), y)
+  const ticks = timeTicks(iw < 340 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1], pad.l, iw, win / 60)
+  // The picked line goes last, on top of the rest.
+  const order = [...data.filter((d) => d.x.obj !== picked), ...data.filter((d) => d.x.obj === picked)]
+  const faded = (obj: string) => (picked && obj !== picked ? 0.45 : 1)
+  const gridLines = <YGrid bottom={bottom} top={top} step={step} left={pad.l} right={W - pad.r} yAt={yAt} />
+  const paths = (
+    <>
+      {order.map((d) => (
+        <path key={`${d.x.obj}-t`} d={path(d.targets, d.first, 'last', yAt)} fill="none" stroke={d.x.color} strokeOpacity={d.x.obj === picked ? 0.85 : 0.45} strokeWidth={1.25} strokeDasharray="4 4" />
+      ))}
+      {lane &&
+        order.map((d) => d.powers.some((p) => p > 0.005) && <path key={`${d.x.obj}-p`} d={path(d.powers, d.first, 'mean', yPower, false)} fill="none" stroke={d.x.color} strokeWidth={d.x.obj === picked ? 1.8 : 1.2} opacity={picked && d.x.obj !== picked ? 0.35 : 0.85} />)}
+      {order.map((d) => (
+        <path key={d.x.obj} d={path(d.vals, d.first, 'mean', yAt)} fill="none" stroke={d.x.color} strokeWidth={d.x.obj === picked ? 2.6 : d.x.heater ? 2 : 1.4} opacity={faded(d.x.obj)} strokeLinejoin="round" strokeLinecap="round" />
+      ))}
+    </>
+  )
+  return { data, lane, W, H, pad, PH, ih, iw, laneTop, xAge, yAt, yPower, ticks, gridLines, paths }
+}

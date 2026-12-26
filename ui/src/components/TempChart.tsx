@@ -1,0 +1,224 @@
+import { useMemo, useState } from 'react'
+import { usePrinter } from '../state/printer'
+import { heaterLabel } from './control/heaters'
+import { t } from '../i18n'
+import { ChartTip } from './ui'
+import { AxisText, pointerX } from './chart'
+import { useResize } from '../lib/resize'
+import { bucketPoints, chartRange, linePath, positiveSpan, timeTicks } from './temp-chart-points'
+
+// Series colors come from --series-N in fixed order; an entity keeps its slot whatever is hidden.
+const SLOTS = 8
+
+type Series = { obj: string; label: string; slot: number }
+
+const isBoxHeater = (o: string) => o.startsWith('heater_generic heater_box')
+
+/** Heaters to chart, in a stable order: nozzle, bed, chamber heaters, Box heaters. */
+export function heaterObjects(objs: string[]) {
+  const generic = objs.filter((o) => o.startsWith('heater_generic '))
+  return [...['extruder', 'heater_bed'].filter((o) => objs.includes(o)), ...generic.filter((o) => !isBoxHeater(o)), ...generic.filter(isBoxHeater)]
+}
+
+// The heaters as one string, which compares equal while they stay the same, so the chart doesn't draw again for every
+// status update.
+function useSeries(): Series[] {
+  const names = usePrinter((s) => heaterObjects(s.objects).slice(0, SLOTS).join('\n'))
+  return useMemo(
+    () =>
+      (names ? names.split('\n') : []).map((obj, i) => ({ obj, slot: i + 1, label: heaterLabel(obj) })),
+    [names],
+  )
+}
+
+/** Each heater's whole-degree temperature and target, as the legend shows them. */
+function useLive(series: Series[]): Record<string, { t?: number; target?: number }> {
+  const key = usePrinter((s) =>
+    series
+      .map((x) => {
+        const st = s.status[x.obj]
+        const temp = st?.temperature
+        const target = st?.target
+        return `${typeof temp === 'number' ? Math.round(temp) : ''}:${typeof target === 'number' ? Math.round(target) : ''}`
+      })
+      .join('|'),
+  )
+  return useMemo(() => {
+    const parts = key.split('|')
+    return Object.fromEntries(
+      series.map((x, i) => {
+        const [temp, target] = (parts[i] ?? ':').split(':')
+        return [x.obj, { t: temp === '' ? undefined : Number(temp), target: target === '' ? undefined : Number(target) }]
+      }),
+    )
+  }, [key, series])
+}
+
+/** A series' line colour, as a short stroke. */
+const swatch = (slot: number, w: number) => <svg width={w} height="4" aria-hidden><line x1="1" x2={w - 1} y1="2" y2="2" stroke={`var(--series-${slot})`} strokeWidth="2" strokeLinecap="round" /></svg>
+
+// Windows in seconds, labelled in minutes.
+const WINDOWS = [300, 600, 1200]
+
+/** The heater history chart, with a legend that shows and hides each heater. */
+export function TempChart({ className = '' }: { className?: string }) {
+  const series = useSeries()
+  const temps = usePrinter((s) => s.temps)
+  const live = useLive(series)
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
+  const [win, setWin] = useState(600)
+  const [hover, setHover] = useState<number | null>(null)
+  const [size, setSize] = useState({ w: 600, h: 220 })
+  const box = useResize<HTMLDivElement>((_, r) => r && setSize({ w: Math.max(200, r.width), h: Math.max(140, r.height) }))
+
+  const shown = useMemo(() => series.filter((x) => !hidden.has(x.obj)), [series, hidden])
+  const n = Math.min(win, Math.max(0, ...series.map((x) => temps[x.obj]?.temperatures.length ?? 0)))
+  const data = useMemo(
+    () =>
+      Object.fromEntries(
+        series.map((x) => {
+          const t = temps[x.obj]
+          const all = t?.temperatures ?? []
+          // The number of the series' last sample plus one; the first drawn sample's number is this less what's drawn.
+          const end = t?.end ?? all.length
+          const vals = all.slice(-n)
+          const targets = (t?.targets ?? []).slice(-n)
+          return [x.obj, { temps: vals, targets, first: end - vals.length, targetsFirst: end - targets.length }]
+        }),
+      ),
+    [series, temps, n],
+  )
+
+  const pad = { l: 34, r: 10, t: 8, b: 20 }
+  const W = size.w
+  const H = size.h
+  const iw = W - pad.l - pad.r
+  const ih = H - pad.t - pad.b
+  // The Y axis fits the shown lines and targets, with three or four gridlines at a round step, so a Box at 30 °C and a
+  // cold nozzle fill the chart instead of a sliver at the bottom of 0–100°.
+  const { bottom, top, step } = chartRange(...positiveSpan(shown.flatMap((x) => [data[x.obj].temps, data[x.obj].targets])), 3, [5, 10, 20, 25, 50, 100])
+  // Until the window fills, the history sits at its right end.
+  const offset = n < win ? ((win - n) / (win - 1)) * iw : 0
+  const xAt = (i: number) => pad.l + (n <= 1 ? iw : (i / (win - 1)) * iw) + offset
+  const yAt = (v: number) => pad.t + ih - ((v - bottom) / (top - bottom)) * ih
+  // About one point per 2 px, from the window rather than the samples there are, so the buckets keep their size as the
+  // history fills.
+  const stride = Math.max(1, Math.floor(win / (iw / 2)))
+  const path = (vals: number[], first: number, how: 'mean' | 'last') => linePath(bucketPoints(vals, first, stride, how), xAt, yAt)
+
+  // The lines change with the samples, not with the pointer, so hovering draws only the crosshair.
+  const lines = useMemo(
+    () => shown.map((x) => ({ x, target: path(data[x.obj].targets, data[x.obj].targetsFirst, 'last'), temp: path(data[x.obj].temps, data[x.obj].first, 'mean') })),
+    // path reads the scales, which follow from these.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [shown, data, W, H, win, n, bottom, top, step],
+  )
+
+  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const i = Math.round(((pointerX(e) - pad.l - offset) / iw) * (win - 1))
+    setHover(n && i >= 0 && i < n ? i : null)
+  }
+
+  const ticks = timeTicks([0, 0.25, 0.5, 0.75, 1], pad.l, iw, win / 60)
+
+  const windows = (
+    <div className="ml-auto flex gap-0.5 rounded-lg bg-canvas p-0.5 shadow-[inset_0_0_0_1px_var(--line)]">
+      {WINDOWS.map((w) => (
+        <button key={w} onClick={() => setWin(w)} className={`rounded-md border-0 px-2 py-0.5 text-[11.5px] font-medium ${win === w ? 'bg-surface text-ink shadow-[var(--shadow-btn)]' : 'bg-transparent text-ink-3'}`}>
+          {t('common.time.minutes', { m: w / 60 })}
+        </button>
+      ))}
+    </div>
+  )
+  return (
+    <section className={`card flex flex-col ${className}`}>
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <h3 className="card-title m-0!">{t('app.chart.title')}</h3>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {series.map((x) => {
+            const off = hidden.has(x.obj)
+            const l = live[x.obj]
+            return (
+              <button
+                key={x.obj}
+                type="button"
+                aria-pressed={!off}
+                title={off ? t('app.chart.show', { name: x.label }) : t('app.chart.hide', { name: x.label })}
+                onClick={() => setHidden((h) => new Set(h.has(x.obj) ? [...h].filter((o) => o !== x.obj) : [...h, x.obj]))}
+                className={`flex items-center gap-1.5 rounded-md border-0 bg-transparent px-1 py-0.5 text-[12px] hover:bg-hover ${off ? 'opacity-40' : ''}`}
+              >
+                {swatch(x.slot, 14)}
+                <span className="text-ink-2">{x.label}</span>
+                <span className="num font-semibold text-ink">{l?.t != null ? `${Math.round(l.t)}°` : '—'}</span>
+                {l?.target ? <span className="num text-ink-3">/{Math.round(l.target)}</span> : null}
+              </button>
+            )
+          })}
+        </div>
+        {windows}
+      </div>
+      <div ref={box} className="relative min-h-[150px] flex-1">
+        <svg width={W} height={H} className="absolute inset-0 block touch-none" onPointerMove={onMove} onPointerLeave={() => setHover(null)} role="img" aria-label={t('app.chart.aria')}>
+          <YGrid bottom={bottom} top={top} step={step} left={pad.l} right={W - pad.r} yAt={yAt} />
+          {ticks.map((tick) => (
+            <AxisText key={tick.x} x={tick.x} y={H - 5} textAnchor={tick.now ? 'end' : 'middle'}>
+              {tick.text}
+            </AxisText>
+          ))}
+          {lines.map(({ x, target }) => (
+            <path key={`${x.obj}-t`} d={target} fill="none" stroke={`var(--series-${x.slot})`} strokeOpacity={0.55} strokeWidth={1.25} strokeDasharray="4 4" />
+          ))}
+          {lines.map(({ x, temp }) => (
+            <path key={x.obj} d={temp} fill="none" stroke={`var(--series-${x.slot})`} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          ))}
+          {hover != null && (
+            <g>
+              <line x1={xAt(hover)} x2={xAt(hover)} y1={pad.t} y2={pad.t + ih} stroke="var(--ink-3)" strokeWidth={1} />
+              {shown.map((x) => {
+                const v = data[x.obj].temps[hover]
+                return !v ? null : <circle key={x.obj} cx={xAt(hover)} cy={yAt(v)} r={4} fill={`var(--series-${x.slot})`} stroke="var(--surface)" strokeWidth={2} />
+              })}
+            </g>
+          )}
+        </svg>
+        {hover != null && (
+          <ChartTip
+            className="top-1 left-0 grid w-max max-w-full grid-cols-[minmax(0,1fr)] gap-0.5"
+            style={{
+              // Transform percentages use the tooltip's own width, including wrapped labels.
+              transform: `translateX(clamp(0px, calc(${xAt(hover)}px ${xAt(hover) > W / 2 ? '- 12px - 100%' : '+ 12px'}), calc(${W}px - 100%)))`,
+            }}
+          >
+            <div className="mb-0.5 text-[11px] text-ink-3">{Math.round((n - 1 - hover) / 60) > 0 ? t('common.time.minutes_ago', { m: Math.round((n - 1 - hover) / 60) }) : t('app.chart.seconds_ago', { s: n - 1 - hover })}</div>
+            {shown.map((x) => {
+              const v = data[x.obj].temps[hover]
+              const tg = data[x.obj].targets[hover]
+              return (
+                <div key={x.obj} className="grid grid-cols-[10px_max-content_minmax(0,1fr)] items-center gap-1.5">
+                  {swatch(x.slot, 10)}
+                  <b className="num whitespace-nowrap">{v ? `${v.toFixed(1)}°` : '—'}</b>
+                  <span className="wrap-anywhere text-ink-3">
+                    {x.label}
+                    {tg ? ` → ${Math.round(tg)}` : ''}
+                  </span>
+                </div>
+              )
+            })}
+          </ChartTip>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** A temperature chart's gridlines, `step` apart from `bottom` to `top`, with their degrees on the left. */
+export function YGrid({ bottom, top, step, left, right, yAt }: { bottom: number; top: number; step: number; left: number; right: number; yAt: (v: number) => number }) {
+  return Array.from({ length: (top - bottom) / step + 1 }, (_, i) => bottom + i * step).map((v) => (
+    <g key={v}>
+      <line x1={left} x2={right} y1={yAt(v)} y2={yAt(v)} stroke="var(--line)" />
+      <AxisText x={left - 6} y={yAt(v) + 3.5} textAnchor="end">
+        {v}°
+      </AxisText>
+    </g>
+  ))
+}

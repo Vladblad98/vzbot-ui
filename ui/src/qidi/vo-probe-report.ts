@@ -1,0 +1,41 @@
+// Ported from the Valve Oil Fluidd fork (GPL-3.0), src/util/vo-probe-report.ts at
+// github.com/thelegendtubaguy/fluidd qidi@6405679, with the fork's Klipper status types for vo_probe_report
+// (src/typings/klipper.d.ts). Valve Oil UI is now its source.
+import { isRecord } from '../lib/json'
+
+export interface VoProbeReportPoint {
+  x: number;
+  y: number;
+  tries: number;
+  spread: number;
+}
+
+const isFiniteNumber = (value: unknown): value is number => (
+  typeof value === 'number' &&
+  Number.isFinite(value)
+)
+
+const isProbeReportPoint = (value: unknown): value is VoProbeReportPoint => (
+  isRecord(value) &&
+  isFiniteNumber(value.x) &&
+  isFiniteNumber(value.y) &&
+  isFiniteNumber(value.tries) &&
+  isFiniteNumber(value.spread)
+)
+
+/**
+ * Probe points that needed a retry in the loaded bed mesh, from Valve Oil's
+ * vo_probe_report. Empty when the object is absent, or when the loaded mesh
+ * isn't the one the report describes.
+ */
+const voProbeReportPoints = (state: unknown): VoProbeReportPoint[] => {
+  if (!isRecord(state) || state.loaded !== true || !Array.isArray(state.points)) {
+    return []
+  }
+
+  return state.points
+    .filter(isProbeReportPoint)
+    .map(({ x, y, tries, spread }) => ({ x, y, tries, spread }))
+}
+
+export default voProbeReportPoints
